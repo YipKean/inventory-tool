@@ -1,0 +1,513 @@
+{
+	"app": {
+		"name": "Stock Tooling",
+		"homeLabel": "Stock Tooling home",
+		"description": "Exact, multi-shop inventory tooling for food and beverage teams."
+	},
+	"theme": {
+		"changeTheme": "Change colour theme",
+		"switchLabel": "Theme: {currentTheme}. Switch to {nextTheme}."
+	},
+	"navigation": {
+		"skipToContent": "Skip to main content",
+		"applicationNavigation": "Application navigation",
+		"primaryNavigation": "Primary navigation",
+		"shops": "Shops",
+		"settings": "Settings",
+		"overview": "Overview",
+		"catalog": "Stock",
+		"receive": "Receive",
+		"count": "Count",
+		"calculator": "Cost",
+		"compact": "Compact",
+		"compactNavigation": "Use compact navigation",
+		"expandNavigation": "Expand navigation",
+		"shopContext": "Shop {shopId}"
+	},
+	"common": {
+		"providerSetup": "Provider setup required",
+		"providerDescription": "This workflow is implemented behind the verified Neon Auth session and actor-scoped database boundary. Supply provider credentials to load or persist live organisation data.",
+		"shopContext": "Authoritative shop {shopId}",
+		"implementedTitle": "Foundation capability",
+		"implementedDescription": "The service, permission, and database contracts are complete and independently verified.",
+		"viewPreview": "Open UI acceptance preview"
+	},
+	"home": {
+		"eyebrow": "Foundation workspace",
+		"title": "Stock work, without accounting guesswork.",
+		"description": "Receive packs, check exact weighted stock, complete stale-safe counts, and calculate scratch costs from one explicit shop context.",
+		"status": "Foundation Gates 1–5 implemented locally",
+		"primaryAction": "Choose a shop",
+		"secondaryAction": "View acceptance preview",
+		"sectionTitle": "Built around daily stock decisions",
+		"sectionDescription": "A quiet interface for the tasks teams repeat every day, backed by strict accounting and access boundaries.",
+		"cards": [
+			{
+				"title": "Receive exactly",
+				"description": "Keep entered pack details visible while canonical quantity and value post atomically."
+			},
+			{
+				"title": "Count without races",
+				"description": "Captured balance versions prevent a stale stocktake from overwriting newer receipts."
+			},
+			{
+				"title": "Replay every movement",
+				"description": "Immutable facts rebuild current quantity, value, and weighted base-unit cost."
+			},
+			{
+				"title": "Cost without saving",
+				"description": "Direct and transient-yield lines remain scratch calculations and create no records."
+			}
+		]
+	},
+	"pages": {
+		"signIn": {
+			"eyebrow": "Secure identity",
+			"title": "Sign in to your stock workspace.",
+			"description": "Neon Auth establishes identity only. Application access still requires an accepted invitation and PostgreSQL membership.",
+			"sectionTitle": "Admission stays explicit",
+			"sectionDescription": "Identity and inventory authority are intentionally separate.",
+			"cards": [
+				{
+					"title": "Verified session",
+					"description": "External subject and verified email enter a narrow principal boundary."
+				},
+				{
+					"title": "Application membership",
+					"description": "Organisation role and shop assignments remain the sole authority."
+				}
+			]
+		},
+		"noAccess": {
+			"eyebrow": "Admission required",
+			"title": "This identity has no application access.",
+			"description": "Authentication alone is insufficient. Accept a current invitation matching the verified session email.",
+			"sectionTitle": "Nothing is exposed by default",
+			"sectionDescription": "Unaffiliated identities cannot select an organisation or query a shop.",
+			"cards": [
+				{
+					"title": "Check the invitation",
+					"description": "The invitation must be unused, unexpired, and issued to the verified email."
+				},
+				{
+					"title": "Ask an owner",
+					"description": "Only an organisation owner can issue or replace application invitations."
+				}
+			]
+		},
+		"onboarding": {
+			"eyebrow": "Invitation onboarding",
+			"title": "Join an organisation securely.",
+			"description": "Acceptance creates membership and optional shop assignments atomically after the external identity is known.",
+			"sectionTitle": "Single-use by design",
+			"sectionDescription": "Raw tokens are shown once and never stored.",
+			"cards": [
+				{
+					"title": "Seven-day expiry",
+					"description": "The default invitation window is deliberately short and explicit."
+				},
+				{
+					"title": "Atomic admission",
+					"description": "Membership, assignments, consumption, and audit either all commit or all roll back."
+				}
+			]
+		},
+		"shops": {
+			"eyebrow": "Organisation shops",
+			"title": "Choose where you are working.",
+			"description": "Owners can reach every organisation shop. Managers and staff see only their assigned shops.",
+			"sectionTitle": "Route-first context",
+			"sectionDescription": "A remembered shop helps navigation but never grants authority.",
+			"cards": [
+				{
+					"title": "Explicit selection",
+					"description": "Every operational URL carries its authoritative shop identifier."
+				},
+				{
+					"title": "Assignment filtered",
+					"description": "The runtime role and forced RLS hide every unassigned shop."
+				}
+			]
+		},
+		"assignments": {
+			"eyebrow": "Owner administration",
+			"title": "Keep shop access intentional.",
+			"description": "Managers and staff may belong to multiple shops, but only owners change assignments.",
+			"sectionTitle": "Central role policy",
+			"sectionDescription": "Application checks and PostgreSQL policies share the same role matrix.",
+			"cards": [
+				{
+					"title": "Manager",
+					"description": "Manage catalog, receive, clone, count, finalise, view, and calculate in assigned shops."
+				},
+				{
+					"title": "Staff",
+					"description": "Receive, enter counts, view stock, and calculate in assigned shops."
+				}
+			]
+		},
+		"invitations": {
+			"eyebrow": "Owner administration",
+			"title": "Invite people without sharing authority.",
+			"description": "Issue a role, optional shop assignments, and a single-use seven-day token.",
+			"sectionTitle": "Sensitive by default",
+			"sectionDescription": "Only the hash is persisted; the raw token is returned once and never logged.",
+			"cards": [
+				{
+					"title": "Email bound",
+					"description": "Acceptance requires the verified session email to match the invitation."
+				},
+				{
+					"title": "Replay blocked",
+					"description": "Consumed and expired tokens cannot create another membership."
+				}
+			]
+		},
+		"overview": {
+			"eyebrow": "Shop overview",
+			"title": "Know what needs attention now.",
+			"description": "Active item status is derived from the current balance and shop threshold; no notification rows are created.",
+			"sectionTitle": "Daily workflow",
+			"sectionDescription": "Receive, count, review movements, and cost from this authoritative shop.",
+			"cards": [
+				{
+					"title": "Out and low",
+					"description": "Derived status keeps the operational list current without stale alert records."
+				},
+				{
+					"title": "Exact position",
+					"description": "Quantity, value, average cost, and version remain replayable from movements."
+				},
+				{
+					"title": "Archived stays quiet",
+					"description": "Archived catalog items leave active status and daily workflow lists."
+				}
+			]
+		},
+		"catalog": {
+			"eyebrow": "Shop catalog",
+			"title": "Stock items belong to this shop.",
+			"description": "Each item owns an independent balance and immutable history while family provenance supports controlled cloning.",
+			"sectionTitle": "Catalog controls",
+			"sectionDescription": "Owners and assigned managers maintain items; staff retain read-only visibility.",
+			"action": "Review movements",
+			"cards": [
+				{
+					"title": "Canonical units",
+					"description": "Mass, volume, and count use exact compatible input conversions."
+				},
+				{
+					"title": "Low threshold",
+					"description": "An optional canonical threshold derives low status from the current balance."
+				},
+				{
+					"title": "Stable identity",
+					"description": "Organisation, shop, family, and dimension cannot be reassigned after creation."
+				}
+			]
+		},
+		"item": {
+			"eyebrow": "Stock item detail",
+			"title": "Current position, complete history.",
+			"description": "Catalog metadata, weighted balance, and append-only movements resolve inside this shop only.",
+			"sectionTitle": "Accounting state",
+			"sectionDescription": "Unknown cost remains distinct from a valid RM0 cost.",
+			"cards": [
+				{
+					"title": "Weighted cost",
+					"description": "Positive valued stock recomputes the exact base-unit weighted average."
+				},
+				{
+					"title": "Compensating corrections",
+					"description": "Posted movement facts are never edited or deleted."
+				}
+			]
+		},
+		"clone": {
+			"eyebrow": "Cross-shop clone",
+			"title": "Copy metadata, never history.",
+			"description": "Source read access and destination catalog permission are both required inside the same organisation.",
+			"sectionTitle": "Independent destination",
+			"sectionDescription": "The clone receives its own future catalog state, balance, and history.",
+			"cards": [
+				{
+					"title": "Cost is a suggestion",
+					"description": "The source average is shown only as a snapshot and is never accepted implicitly."
+				},
+				{
+					"title": "Opening is atomic",
+					"description": "A confirmed opening movement and provenance roll back if any validation fails."
+				}
+			]
+		},
+		"movements": {
+			"eyebrow": "Inventory movements",
+			"title": "Every posted fact is replayable.",
+			"description": "Command, source, actor, quantity, value, unit-cost snapshot, and time remain immutable.",
+			"sectionTitle": "Ledger guarantees",
+			"sectionDescription": "Projection speed never replaces movement truth.",
+			"cards": [
+				{
+					"title": "Idempotent commands",
+					"description": "Matching retries return their original result; conflicting reuse is rejected."
+				},
+				{
+					"title": "Stable locking",
+					"description": "Concurrent first movements and mixed inflows serialize without lost updates."
+				},
+				{
+					"title": "Full replay",
+					"description": "Quantity, value, average cost, and version are checked against all movements."
+				}
+			]
+		},
+		"receiving": {
+			"eyebrow": "Receiving",
+			"title": "Turn packs into exact stock.",
+			"description": "Entered pack count, amount, unit, and price stay visible while canonical quantity and value feed the ledger.",
+			"sectionTitle": "Receipt states",
+			"sectionDescription": "Correct a draft freely; posted documents and lines are immutable.",
+			"action": "New receipt",
+			"cards": [
+				{
+					"title": "Pack snapshots",
+					"description": "The original commercial entry remains beside its normalized accounting values."
+				},
+				{
+					"title": "Atomic posting",
+					"description": "Document, transaction, movements, balance, idempotency, and audit commit together."
+				}
+			]
+		},
+		"receiptNew": {
+			"eyebrow": "New receipt",
+			"title": "Capture the delivery as entered.",
+			"description": "Positive pack quantities, compatible units, and nonnegative pack prices are normalized exactly.",
+			"sectionTitle": "Touch-friendly draft",
+			"sectionDescription": "Supplier details and pack lines remain editable until posting.",
+			"cards": [
+				{
+					"title": "RM0 is valid",
+					"description": "Free stock is a known zero value, never an unknown cost."
+				},
+				{
+					"title": "No partial receipt",
+					"description": "An invalid line rolls back the complete document and every accounting effect."
+				}
+			]
+		},
+		"receiptDetail": {
+			"eyebrow": "Receipt detail",
+			"title": "Document state stays visible.",
+			"description": "Draft and posted states determine which fields can change and whether a linked inventory transaction exists.",
+			"sectionTitle": "Entered and normalized",
+			"sectionDescription": "Commercial snapshots remain auditable beside the resulting ledger values.",
+			"cards": [
+				{
+					"title": "Draft",
+					"description": "Assigned receiving roles may correct fields or remove the draft."
+				},
+				{
+					"title": "Posted",
+					"description": "Database grants and triggers block every document or line mutation."
+				}
+			]
+		},
+		"stocktakes": {
+			"eyebrow": "Stocktakes",
+			"title": "Count without overwriting newer stock.",
+			"description": "Each line captures expected quantity and balance version before the physical count is entered.",
+			"sectionTitle": "Count safely",
+			"sectionDescription": "Staff may count; owners and assigned managers finalise.",
+			"cards": [
+				{
+					"title": "Cycle",
+					"description": "Count an explicit subset without assuming omitted items are zero."
+				},
+				{
+					"title": "Full",
+					"description": "Include exactly every active item in the authoritative shop."
+				},
+				{
+					"title": "Stale rejection",
+					"description": "Any changed balance rejects the complete finalisation before side effects."
+				}
+			]
+		},
+		"stocktakeDetail": {
+			"eyebrow": "Stocktake detail",
+			"title": "Expected, counted, and variance stay together.",
+			"description": "Captured versions remain visible and finalized lines are immutable.",
+			"sectionTitle": "Finalisation contract",
+			"sectionDescription": "Every affected item is locked in stable order before versions are checked.",
+			"cards": [
+				{
+					"title": "Positive variance",
+					"description": "Discovered stock needs known average cost or explicit confirmed valuation."
+				},
+				{
+					"title": "Zero variance",
+					"description": "The line remains documented without inventing a zero-quantity movement."
+				}
+			]
+		},
+		"calculator": {
+			"eyebrow": "Scratch calculator",
+			"title": "Cost an idea without creating a record.",
+			"description": "Direct and transient-yield lines use the shop's current weighted base-unit cost and disappear when you leave.",
+			"sectionTitle": "Read-only by construction",
+			"sectionDescription": "No catalog, preparation, ledger, balance, idempotency, or audit row is created.",
+			"cards": [
+				{
+					"title": "Exact maths",
+					"description": "Decimal arithmetic stays exact and rounds only when displayed."
+				},
+				{
+					"title": "Unknown stays incomplete",
+					"description": "Known subtotal remains visible without presenting a misleading total."
+				}
+			]
+		}
+	},
+	"calculator": {
+		"readOnlyLabel": "Read-only scratch work",
+		"heading": "Cost lines",
+		"description": "Nothing entered here is saved.",
+		"lineLegend": "Cost line {number}",
+		"lineType": "Line type",
+		"lineTypeLabel": "Type for cost line {number}",
+		"direct": "Direct use",
+		"yield": "Transient yield",
+		"stockItem": "Stock item",
+		"quantityUsed": "Quantity used",
+		"sourceQuantity": "Source quantity",
+		"outputYield": "Output yield",
+		"outputUsed": "Output used",
+		"unit": "Unit",
+		"removeLine": "Remove cost line {number}",
+		"addLine": "Add line",
+		"invalidInput": "Enter positive quantities and compatible units for every line.",
+		"incomplete": "Incomplete cost",
+		"knownSubtotal": "Known subtotal",
+		"total": "Estimated total",
+		"unavailable": "Unavailable",
+		"incompleteTotal": "At least one stock item has no known weighted cost."
+	},
+	"web": {
+		"signInTitle": "Account access",
+		"signInDescription": "Use the verified Neon Auth identity issued for your invitation.",
+		"email": "Email",
+		"password": "Password",
+		"signIn": "Sign in",
+		"providerUnconfigured": "Neon Auth is not configured for this environment.",
+		"invalidCredentials": "Enter a valid email and a password of at least eight characters.",
+		"signInFailed": "Sign-in failed. Check the credentials and provider configuration.",
+		"acceptTitle": "Accept invitation",
+		"acceptDescription": "The token is consumed only after a verified session is available.",
+		"token": "Invitation token",
+		"accept": "Accept invitation",
+		"identityTitle": "Create your invited identity",
+		"identityDescription": "Create and verify a Neon Auth identity, then sign in and accept the separate application invitation.",
+		"createIdentity": "Create identity",
+		"invalidRegistration": "Enter your name, a valid email, and a password of at least eight characters.",
+		"registrationFailed": "Identity creation failed. The application invitation was not consumed.",
+		"registrationPending": "Identity created. Verify the email, sign in, then accept the application invitation.",
+		"invalidInvitation": "Enter the complete invitation token.",
+		"invitationFailed": "The invitation is invalid, expired, used, or does not match this verified email.",
+		"signedOut": "Sign in required",
+		"noAccess": "No access to this shop",
+		"requestBoundaryDescription": "The authenticated application boundary did not grant this route.",
+		"goToSignIn": "Go to sign in",
+		"liveDataTitle": "Live application data",
+		"liveDataDescription": "Loaded through the scoped runtime role for {role}.",
+		"recordsCaption": "Authorised records",
+		"record": "Record",
+		"value": "Value",
+		"detail": "Detail",
+		"empty": "No records are available in this authoritative context.",
+		"commandTitle": "Authorised command",
+		"commandDescription": "This form calls the domain service inside one actor-scoped transaction.",
+		"formTitle": "Command details",
+		"name": "Name",
+		"role": "Role",
+		"membership": "Membership",
+		"shop": "Shop",
+		"shops": "Assigned shops",
+		"item": "Stock item",
+		"sku": "SKU",
+		"description": "Description",
+		"dimension": "Dimension",
+		"mass": "Mass",
+		"volume": "Volume",
+		"count": "Count",
+		"manager": "Manager",
+		"staff": "Staff",
+		"cycle": "Cycle",
+		"full": "Full",
+		"unit": "Unit",
+		"threshold": "Low-stock threshold",
+		"supplier": "Supplier",
+		"reference": "Reference",
+		"notes": "Notes",
+		"receivedAt": "Received at",
+		"packCount": "Pack count",
+		"amountPerPack": "Amount per pack",
+		"pricePerPack": "Price per pack",
+		"openingQuantity": "Opening quantity",
+		"totalCost": "Confirmed total cost",
+		"confirmCost": "I confirm this opening cost",
+		"reason": "Reason",
+		"countedAt": "Counted at",
+		"countedQuantity": "Counted quantity",
+		"explicitInventoryValue": "Confirmed inventory value",
+		"confirmValuation": "I confirm this count valuation",
+		"submit": "Save",
+		"post": "Post receipt",
+		"archive": "Archive item",
+		"delete": "Delete draft",
+		"finalize": "Finalise stocktake",
+		"saved": "Saved.",
+		"posted": "Receipt posted.",
+		"archived": "Item archived.",
+		"deleted": "Draft deleted.",
+		"cloned": "Item cloned.",
+		"finalized": "Stocktake finalised.",
+		"invitationCreated": "Invitation created. Copy the token now.",
+		"failed": "The command failed and no partial change was kept.",
+		"rawToken": "One-time token",
+		"openResult": "Open saved record",
+		"viewItem": "View item",
+		"cloneItem": "Clone item",
+		"viewReceipt": "View receipt",
+		"viewStocktake": "View stocktake",
+		"openShop": "Open shop",
+		"signOut": "Sign out"
+	},
+	"preview": {
+		"eyebrow": "UI acceptance fixture",
+		"title": "Daily stock work at a glance.",
+		"description": "Static view-model data exercises layout and interactions only. It is not authenticated and never reads or writes application data.",
+		"fixtureLabel": "Acceptance fixture · no persistence",
+		"shopContext": "Authoritative shop Kopi Lab",
+		"recordsTitle": "Stock position",
+		"recordsDescription": "The wide table and narrow cards contain the same information.",
+		"recordsCaption": "Acceptance fixture stock items",
+		"columns": ["Item", "On hand", "Status", "Average cost"],
+		"dialogAction": "Review setup note",
+		"dialogTitle": "Fixture only",
+		"dialogDescription": "This preview cannot grant access or persist a business command.",
+		"dialogClose": "Close setup note",
+		"switcherLabel": "Acceptance fixture shop",
+		"shopOne": "Kopi Lab",
+		"shopTwo": "Tea Bar",
+		"itemCreamer": "Creamer",
+		"itemSugar": "Sugar",
+		"itemTea": "Black tea",
+		"creamerOnHand": "1.00 kg",
+		"sugarOnHand": "4.50 kg",
+		"teaOnHand": "820 g",
+		"statusLow": "Low",
+		"statusOk": "OK",
+		"unitCost": "{cost} / g"
+	}
+}
