@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js and OpenNext
+.next/
+.open-next/
+out/
+
+# Cloudflare
+.wrangler/
+.dev.vars
+
+# test output
+coverage/
+playwright-report/
+test-results/
+
+# local environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# local database and tooling
+.drizzle/
+*.log
+
+# operating systems and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
