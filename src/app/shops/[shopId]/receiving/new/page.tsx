@@ -4,13 +4,13 @@ import { TranslatedBoundaryPage } from "@/components/translated-boundary-page";
 
 type NewReceiptPageProperties = Readonly<{ params: Promise<{ shopId: string }> }>;
 
-export default async function NewReceiptPage({ params }: NewReceiptPageProperties) {
+export default async function NewReceiptPage( { params }: NewReceiptPageProperties ) {
 	const shopId = z
 		.string()
 		.uuid()
-		.safeParse((await params).shopId);
+		.safeParse( ( await params ).shopId );
 
-	if (!shopId.success) {
+	if ( !shopId.success ) {
 		notFound();
 	}
 

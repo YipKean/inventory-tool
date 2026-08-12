@@ -37,8 +37,8 @@ type CloneSourceRow = {
 export class CloneSourceError extends Error {
 	readonly code = "clone_source_invalid";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "CloneSourceError";
 	}
 }
@@ -46,17 +46,17 @@ export class CloneSourceError extends Error {
 export class DestinationFamilyExistsError extends Error {
 	readonly code = "destination_family_exists";
 
-	constructor(readonly existingStockItemId: string) {
-		super("The destination already has a compatible family item; use that item instead.");
+	constructor( readonly existingStockItemId: string ) {
+		super( "The destination already has a compatible family item; use that item instead." );
 		this.name = "DestinationFamilyExistsError";
 	}
 }
 
-function normalizeEffectiveAt(value: string | undefined) {
-	const timestamp = new Date(value ?? new Date().toISOString());
+function normalizeEffectiveAt( value: string | undefined ) {
+	const timestamp = new Date( value ?? new Date().toISOString() );
 
-	if (Number.isNaN(timestamp.getTime())) {
-		throw new CloneSourceError("The opening effective timestamp is invalid.");
+	if ( Number.isNaN( timestamp.getTime() ) ) {
+		throw new CloneSourceError( "The opening effective timestamp is invalid." );
 	}
 
 	return timestamp.toISOString();
@@ -67,11 +67,11 @@ export async function cloneStockItem(
 	actor: ActorAuthorizationContext,
 	input: CloneStockItemInput,
 ) {
-	assertActorCan(actor, "viewInventory", input.sourceShopId);
-	assertActorCan(actor, "cloneStockItem", input.destinationShopId);
+	assertActorCan( actor, "viewInventory", input.sourceShopId );
+	assertActorCan( actor, "cloneStockItem", input.destinationShopId );
 
-	if (input.sourceShopId === input.destinationShopId) {
-		throw new CloneSourceError("A clone requires a different destination shop.");
+	if ( input.sourceShopId === input.destinationShopId ) {
+		throw new CloneSourceError( "A clone requires a different destination shop." );
 	}
 
 	const sourceResult = await transaction.query<CloneSourceRow>(
@@ -97,8 +97,8 @@ export async function cloneStockItem(
 	);
 	const source = sourceResult.rows[0];
 
-	if (!source) {
-		throw new CloneSourceError("The source item is unavailable in the authoritative shop.");
+	if ( !source ) {
+		throw new CloneSourceError( "The source item is unavailable in the authoritative shop." );
 	}
 
 	const destination = await transaction.query<{ id: string }>(
@@ -107,8 +107,8 @@ export async function cloneStockItem(
 		[actor.organizationId, input.destinationShopId],
 	);
 
-	if (!destination.rows[0]) {
-		throw new CloneSourceError("The destination shop is unavailable.");
+	if ( !destination.rows[0] ) {
+		throw new CloneSourceError( "The destination shop is unavailable." );
 	}
 
 	const existing = await transaction.query<{ id: string }>(
@@ -117,14 +117,14 @@ export async function cloneStockItem(
 		[actor.organizationId, input.destinationShopId, source.family_id],
 	);
 
-	if (existing.rows[0]) {
-		throw new DestinationFamilyExistsError(existing.rows[0].id);
+	if ( existing.rows[0] ) {
+		throw new DestinationFamilyExistsError( existing.rows[0].id );
 	}
 
-	const opening = normalizeCloneOpening(input.opening, source.dimension);
+	const opening = normalizeCloneOpening( input.opening, source.dimension );
 
-	if (opening.baseQuantity !== "0" && !input.openingCommand) {
-		throw new CloneSourceError("A positive opening requires an idempotent posting command.");
+	if ( opening.baseQuantity !== "0" && !input.openingCommand ) {
+		throw new CloneSourceError( "A positive opening requires an idempotent posting command." );
 	}
 
 	const clonedResult = await transaction.query<{ id: string }>(
@@ -150,35 +150,35 @@ export async function cloneStockItem(
 	);
 	const cloned = clonedResult.rows[0];
 
-	if (!cloned) {
+	if ( !cloned ) {
 		const concurrent = await transaction.query<{ id: string }>(
 			`SELECT id FROM stock_items
 			 WHERE organization_id = $1 AND shop_id = $2 AND family_id = $3`,
 			[actor.organizationId, input.destinationShopId, source.family_id],
 		);
 
-		throw new DestinationFamilyExistsError(concurrent.rows[0]?.id ?? "unknown");
+		throw new DestinationFamilyExistsError( concurrent.rows[0]?.id ?? "unknown" );
 	}
 
 	const cloneId = randomUUID();
 	const posting =
 		opening.baseQuantity === "0"
 			? null
-			: await postInventory(transaction, actor, {
-					commandId: input.openingCommand!.commandId,
-					idempotencyKey: input.openingCommand!.idempotencyKey,
-					shopId: input.destinationShopId,
-					sourceType: "clone",
-					sourceId: cloneId,
-					effectiveAt: normalizeEffectiveAt(input.openingCommand!.effectiveAt),
-					lines: [
-						{
-							stockItemId: cloned.id,
-							quantityDelta: opening.baseQuantity,
-							inventoryValueDelta: opening.inventoryValue,
-						},
-					],
-				});
+			: await postInventory( transaction, actor, {
+				commandId: input.openingCommand!.commandId,
+				idempotencyKey: input.openingCommand!.idempotencyKey,
+				shopId: input.destinationShopId,
+				sourceType: "clone",
+				sourceId: cloneId,
+				effectiveAt: normalizeEffectiveAt( input.openingCommand!.effectiveAt ),
+				lines: [
+					{
+						stockItemId: cloned.id,
+						quantityDelta: opening.baseQuantity,
+						inventoryValueDelta: opening.inventoryValue,
+					},
+				],
+			} );
 
 	await transaction.query(
 		`INSERT INTO stock_item_clones (
@@ -216,12 +216,12 @@ export async function cloneStockItem(
 			actor.organizationId,
 			actor.userId,
 			cloneId,
-			JSON.stringify({
+			JSON.stringify( {
 				sourceShopId: input.sourceShopId,
 				destinationShopId: input.destinationShopId,
 				sourceStockItemId: source.id,
 				destinationStockItemId: cloned.id,
-			}),
+			} ),
 		],
 	);
 

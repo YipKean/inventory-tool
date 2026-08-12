@@ -10,7 +10,7 @@ export function listStockStatus(
 	actor: ActorAuthorizationContext,
 	shopId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
+	assertActorCan( actor, "viewInventory", shopId );
 
 	return transaction.query<{
 		stock_item_id: string;

@@ -47,7 +47,7 @@ export class IdempotencyConflictError extends Error {
 	readonly code = "idempotency_conflict";
 
 	constructor() {
-		super("The idempotency key was already used for a different request.");
+		super( "The idempotency key was already used for a different request." );
 		this.name = "IdempotencyConflictError";
 	}
 }
@@ -56,7 +56,7 @@ export class CommandConflictError extends Error {
 	readonly code = "command_conflict";
 
 	constructor() {
-		super("The command ID was already used by another posting request.");
+		super( "The command ID was already used by another posting request." );
 		this.name = "CommandConflictError";
 	}
 }
@@ -65,12 +65,12 @@ export class PostingStockItemError extends Error {
 	readonly code = "posting_stock_item_invalid";
 
 	constructor() {
-		super("Every posting item must exist, be active, and belong to the authoritative shop.");
+		super( "Every posting item must exist, be active, and belong to the authoritative shop." );
 		this.name = "PostingStockItemError";
 	}
 }
 
-function isUniqueViolation(error: unknown) {
+function isUniqueViolation( error: unknown ) {
 	return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
 }
 
@@ -94,8 +94,8 @@ async function claimIdempotency(
 				fingerprint,
 			],
 		);
-	} catch (error) {
-		if (isUniqueViolation(error)) {
+	} catch ( error ) {
+		if ( isUniqueViolation( error ) ) {
 			throw new CommandConflictError();
 		}
 
@@ -111,15 +111,15 @@ async function claimIdempotency(
 	);
 	const claimed = record.rows[0];
 
-	if (!claimed) {
+	if ( !claimed ) {
 		throw new IdempotencyConflictError();
 	}
 
-	if (claimed.request_fingerprint !== fingerprint) {
+	if ( claimed.request_fingerprint !== fingerprint ) {
 		throw new IdempotencyConflictError();
 	}
 
-	if (claimed.status === "completed" && claimed.result) {
+	if ( claimed.status === "completed" && claimed.result ) {
 		return claimed.result;
 	}
 
@@ -132,10 +132,10 @@ export async function lockInventoryItems(
 	shopId: string,
 	stockItemIds: readonly string[],
 ) {
-	for (const stockItemId of stockItemIds) {
-		await transaction.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+	for ( const stockItemId of stockItemIds ) {
+		await transaction.query( "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
 			`inventory:${actor.organizationId}:${shopId}:${stockItemId}`,
-		]);
+		] );
 	}
 
 	const items = await transaction.query<{ id: string }>(
@@ -149,11 +149,11 @@ export async function lockInventoryItems(
 		[actor.organizationId, shopId, stockItemIds],
 	);
 
-	if (items.rows.length !== stockItemIds.length) {
+	if ( items.rows.length !== stockItemIds.length ) {
 		throw new PostingStockItemError();
 	}
 
-	for (const stockItemId of stockItemIds) {
+	for ( const stockItemId of stockItemIds ) {
 		await transaction.query(
 			`INSERT INTO inventory_balances (organization_id, shop_id, stock_item_id)
 			 VALUES ($1, $2, $3)
@@ -178,11 +178,11 @@ export async function lockInventoryItems(
 		[actor.organizationId, shopId, stockItemIds],
 	);
 
-	if (balances.rows.length !== stockItemIds.length) {
+	if ( balances.rows.length !== stockItemIds.length ) {
 		throw new PostingStockItemError();
 	}
 
-	return new Map(balances.rows.map((balance) => [balance.stock_item_id, balance]));
+	return new Map( balances.rows.map( ( balance ) => [balance.stock_item_id, balance] ) );
 }
 
 async function postNormalizedInventory(
@@ -190,25 +190,25 @@ async function postNormalizedInventory(
 	actor: ActorAuthorizationContext,
 	command: NormalizedInventoryPostingCommand,
 ): Promise<InventoryPostingResult> {
-	assertActorCan(actor, "receiveStock", command.shopId);
-	const fingerprint = fingerprintPostingCommand(command);
-	const completed = await claimIdempotency(transaction, actor, command, fingerprint);
+	assertActorCan( actor, "receiveStock", command.shopId );
+	const fingerprint = fingerprintPostingCommand( command );
+	const completed = await claimIdempotency( transaction, actor, command, fingerprint );
 
-	if (completed) {
+	if ( completed ) {
 		return completed;
 	}
 
-	const stockItemIds = command.lines.map((line) => line.stockItemId);
+	const stockItemIds = command.lines.map( ( line ) => line.stockItemId );
 	const currentBalances = await lockInventoryItems(
 		transaction,
 		actor,
 		command.shopId,
 		stockItemIds,
 	);
-	const valuedLines = command.lines.map((line, sequence) => {
-		const current = currentBalances.get(line.stockItemId);
+	const valuedLines = command.lines.map( ( line, sequence ) => {
+		const current = currentBalances.get( line.stockItemId );
 
-		if (!current) {
+		if ( !current ) {
 			throw new PostingStockItemError();
 		}
 
@@ -223,9 +223,9 @@ async function postNormalizedInventory(
 			stockItemId: line.stockItemId,
 			sequence,
 			previousVersion: current.version,
-			valued: applyInventoryDelta(balance, line.quantityDelta, line.inventoryValueDelta),
+			valued: applyInventoryDelta( balance, line.quantityDelta, line.inventoryValueDelta ),
 		};
-	});
+	} );
 	const insertedTransaction = await transaction.query<{ id: string }>(
 		`INSERT INTO inventory_transactions (
 			organization_id,
@@ -251,11 +251,11 @@ async function postNormalizedInventory(
 	);
 	const transactionId = insertedTransaction.rows[0]?.id;
 
-	if (!transactionId) {
+	if ( !transactionId ) {
 		throw new PostingStockItemError();
 	}
 
-	for (const line of valuedLines) {
+	for ( const line of valuedLines ) {
 		await transaction.query(
 			`INSERT INTO inventory_movements (
 				transaction_id,
@@ -312,7 +312,7 @@ async function postNormalizedInventory(
 			],
 		);
 
-		if (updated.rowCount !== 1) {
+		if ( updated.rowCount !== 1 ) {
 			throw new PostingStockItemError();
 		}
 	}
@@ -325,13 +325,13 @@ async function postNormalizedInventory(
 			actor.organizationId,
 			actor.userId,
 			transactionId,
-			JSON.stringify({
+			JSON.stringify( {
 				shopId: command.shopId,
 				commandId: command.commandId,
 				sourceType: command.sourceType,
 				sourceId: command.sourceId,
 				movementCount: valuedLines.length,
-			}),
+			} ),
 		],
 	);
 
@@ -339,13 +339,13 @@ async function postNormalizedInventory(
 		transactionId,
 		commandId: command.commandId,
 		idempotencyKey: command.idempotencyKey,
-		balances: valuedLines.map((line) => ({
+		balances: valuedLines.map( ( line ) => ( {
 			stockItemId: line.stockItemId,
 			quantity: line.valued.balance.quantity,
 			inventoryValue: line.valued.balance.inventoryValue,
 			averageUnitCost: line.valued.balance.averageUnitCost,
 			version: line.valued.balance.version,
-		})),
+		} ) ),
 	};
 	const completion = await transaction.query(
 		`UPDATE idempotency_records
@@ -353,10 +353,10 @@ async function postNormalizedInventory(
 		 WHERE organization_id = $1
 		 AND idempotency_key = $2
 		 AND status = 'claimed'`,
-		[actor.organizationId, command.idempotencyKey, transactionId, JSON.stringify(result)],
+		[actor.organizationId, command.idempotencyKey, transactionId, JSON.stringify( result )],
 	);
 
-	if (completion.rowCount !== 1) {
+	if ( completion.rowCount !== 1 ) {
 		throw new IdempotencyConflictError();
 	}
 
@@ -368,7 +368,7 @@ export async function postInventory(
 	actor: ActorAuthorizationContext,
 	input: InventoryPostingCommand,
 ) {
-	return postNormalizedInventory(transaction, actor, normalizePostingCommand(input));
+	return postNormalizedInventory( transaction, actor, normalizePostingCommand( input ) );
 }
 
 export async function postStocktakeInventory(
@@ -376,5 +376,5 @@ export async function postStocktakeInventory(
 	actor: ActorAuthorizationContext,
 	input: StocktakeInventoryPostingCommand,
 ) {
-	return postNormalizedInventory(transaction, actor, normalizeStocktakePostingCommand(input));
+	return postNormalizedInventory( transaction, actor, normalizeStocktakePostingCommand( input ) );
 }

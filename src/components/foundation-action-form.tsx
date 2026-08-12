@@ -73,7 +73,7 @@ type Option = Readonly<{ id: string; label: string; meta?: string }>;
 
 const initialState: FoundationActionState = { status: "idle" };
 
-export function FoundationActionForm({
+export function FoundationActionForm( {
 	kind,
 	shopId,
 	organizationId,
@@ -93,8 +93,8 @@ export function FoundationActionForm({
 	idempotencyKey: string;
 	labels: FoundationFormLabels;
 	canFinalize?: boolean;
-}>) {
-	const [state, action, pending] = useActionState(foundationAction, initialState);
+}> ) {
+	const [state, action, pending] = useActionState( foundationAction, initialState );
 	const message = state.messageKey ? labels[state.messageKey as keyof FoundationFormLabels] : null;
 
 	return (
@@ -120,7 +120,7 @@ export function FoundationActionForm({
 	);
 }
 
-function Input({
+function Input( {
 	label,
 	name,
 	...properties
@@ -130,7 +130,7 @@ function Input({
 	type?: string;
 	required?: boolean;
 	defaultValue?: string;
-}>) {
+}> ) {
 	return (
 		<label>
 			<span>{label}</span>
@@ -139,7 +139,7 @@ function Input({
 	);
 }
 
-function Select({
+function Select( {
 	label,
 	name,
 	options,
@@ -147,22 +147,22 @@ function Select({
 	label: string;
 	name: string;
 	options: readonly Readonly<{ value: string; label: string }>[];
-}>) {
+}> ) {
 	return (
 		<label>
 			<span>{label}</span>
 			<select name={name} required>
-				{options.map((option) => (
+				{options.map( ( option ) => (
 					<option key={option.value} value={option.value}>
 						{option.label}
 					</option>
-				))}
+				) )}
 			</select>
 		</label>
 	);
 }
 
-function Fields({
+function Fields( {
 	kind,
 	entityId,
 	labels,
@@ -172,11 +172,11 @@ function Fields({
 	entityId?: string;
 	labels: FoundationFormLabels;
 	options: readonly Option[];
-}>) {
-	if (kind === "shops") {
+}> ) {
+	if ( kind === "shops" ) {
 		return <Input label={labels.name} name="name" required />;
 	}
-	if (kind === "invitations") {
+	if ( kind === "invitations" ) {
 		return (
 			<>
 				<Input label={labels.email} name="email" type="email" required />
@@ -192,21 +192,21 @@ function Fields({
 			</>
 		);
 	}
-	if (kind === "assignments") {
+	if ( kind === "assignments" ) {
 		return (
 			<>
 				<Select
 					label={labels.membership}
 					name="membershipId"
 					options={options
-						.filter((option) => option.meta === "membership")
-						.map((option) => ({ value: option.id, label: option.label }))}
+						.filter( ( option ) => option.meta === "membership" )
+						.map( ( option ) => ( { value: option.id, label: option.label } ) )}
 				/>
 				<ShopCheckboxes labels={labels} options={options} />
 			</>
 		);
 	}
-	if (kind === "catalog") {
+	if ( kind === "catalog" ) {
 		return (
 			<>
 				<Input label={labels.name} name="name" required />
@@ -226,7 +226,7 @@ function Fields({
 			</>
 		);
 	}
-	if (kind === "item") {
+	if ( kind === "item" ) {
 		return (
 			<>
 				<input name="stockItemId" type="hidden" value={entityId} />
@@ -237,7 +237,7 @@ function Fields({
 			</>
 		);
 	}
-	if (kind === "receiptNew" || kind === "receiptDetail") {
+	if ( kind === "receiptNew" || kind === "receiptDetail" ) {
 		return (
 			<>
 				{entityId ? <input name="receiptId" type="hidden" value={entityId} /> : null}
@@ -253,7 +253,7 @@ function Fields({
 				<Select
 					label={labels.item}
 					name="stockItemId"
-					options={options.map((option) => ({ value: option.id, label: option.label }))}
+					options={options.map( ( option ) => ( { value: option.id, label: option.label } ) )}
 				/>
 				<Input defaultValue="1" label={labels.packCount} name="packCount" required />
 				<Input defaultValue="1" label={labels.amountPerPack} name="amountPerPack" required />
@@ -262,14 +262,14 @@ function Fields({
 			</>
 		);
 	}
-	if (kind === "clone") {
+	if ( kind === "clone" ) {
 		return (
 			<>
 				<input name="stockItemId" type="hidden" value={entityId} />
 				<Select
 					label={labels.shop}
 					name="destinationShopId"
-					options={options.map((option) => ({ value: option.id, label: option.label }))}
+					options={options.map( ( option ) => ( { value: option.id, label: option.label } ) )}
 				/>
 				<Input defaultValue="0" label={labels.openingQuantity} name="openingQuantity" required />
 				<Input defaultValue="g" label={labels.unit} name="unitCode" required />
@@ -280,7 +280,7 @@ function Fields({
 			</>
 		);
 	}
-	if (kind === "stocktakes") {
+	if ( kind === "stocktakes" ) {
 		return <StocktakeCreateFields labels={labels} options={options} />;
 	}
 
@@ -290,7 +290,7 @@ function Fields({
 			<Select
 				label={labels.item}
 				name="stockItemId"
-				options={options.map((option) => ({ value: option.id, label: option.label }))}
+				options={options.map( ( option ) => ( { value: option.id, label: option.label } ) )}
 			/>
 			<Input defaultValue="0" label={labels.countedQuantity} name="countedQuantity" required />
 			<Input
@@ -307,36 +307,36 @@ function Fields({
 	);
 }
 
-function ShopCheckboxes({
+function ShopCheckboxes( {
 	labels,
 	options,
 }: Readonly<{
 	labels: FoundationFormLabels;
 	options: readonly Option[];
-}>) {
+}> ) {
 	return (
 		<fieldset>
 			<legend>{labels.shops}</legend>
 			{options
-				.filter((option) => option.meta === "shop")
-				.map((option) => (
+				.filter( ( option ) => option.meta === "shop" )
+				.map( ( option ) => (
 					<label className="check-field" key={option.id}>
 						<input name="shopId" type="checkbox" value={option.id} />
 						<span>{option.label}</span>
 					</label>
-				))}
+				) )}
 		</fieldset>
 	);
 }
 
-function StocktakeCreateFields({
+function StocktakeCreateFields( {
 	labels,
 	options,
 }: Readonly<{
 	labels: FoundationFormLabels;
 	options: readonly Option[];
-}>) {
-	const [type, setType] = useState<"cycle" | "full">("cycle");
+}> ) {
+	const [type, setType] = useState<"cycle" | "full">( "cycle" );
 
 	return (
 		<>
@@ -345,7 +345,7 @@ function StocktakeCreateFields({
 				<select
 					name="type"
 					value={type}
-					onChange={(event) => setType(event.target.value as "cycle" | "full")}
+					onChange={( event ) => setType( event.target.value as "cycle" | "full" )}
 				>
 					<option value="cycle">{labels.cycle}</option>
 					<option value="full">{labels.full}</option>
@@ -363,7 +363,7 @@ function StocktakeCreateFields({
 					<Select
 						label={labels.item}
 						name="stockItemId"
-						options={options.map((option) => ({ value: option.id, label: option.label }))}
+						options={options.map( ( option ) => ( { value: option.id, label: option.label } ) )}
 					/>
 					<Input defaultValue="0" label={labels.countedQuantity} name="countedQuantity" required />
 					<Input
@@ -379,7 +379,7 @@ function StocktakeCreateFields({
 					</label>
 				</>
 			) : (
-				options.map((option) => (
+				options.map( ( option ) => (
 					<fieldset key={option.id}>
 						<legend>{option.label}</legend>
 						<input name="stockItemId" type="hidden" value={option.id} />
@@ -399,13 +399,13 @@ function StocktakeCreateFields({
 							<span>{labels.confirmValuation}</span>
 						</label>
 					</fieldset>
-				))
+				) )
 			)}
 		</>
 	);
 }
 
-function ActionButtons({
+function ActionButtons( {
 	kind,
 	labels,
 	pending,
@@ -415,7 +415,7 @@ function ActionButtons({
 	labels: FoundationFormLabels;
 	pending: boolean;
 	canFinalize: boolean;
-}>) {
+}> ) {
 	const primaryIntent: Record<FoundationFormKind, string> = {
 		shops: "shop.create",
 		assignments: "assignment.update",

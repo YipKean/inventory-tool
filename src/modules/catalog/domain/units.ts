@@ -29,39 +29,39 @@ export const unitDefinitions: Readonly<Record<UnitCode, UnitDefinition>> = {
 export class UnitConversionError extends Error {
 	readonly code = "unit_conversion_error";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "UnitConversionError";
 	}
 }
 
-export function getUnit(unitCode: string): UnitDefinition {
+export function getUnit( unitCode: string ): UnitDefinition {
 	const unit = unitDefinitions[unitCode as UnitCode];
 
-	if (!unit) {
-		throw new UnitConversionError(`Unsupported unit: ${unitCode}.`);
+	if ( !unit ) {
+		throw new UnitConversionError( `Unsupported unit: ${unitCode}.` );
 	}
 
 	return unit;
 }
 
-export function canonicalUnitFor(dimension: InventoryDimension): UnitCode {
-	if (dimension === "mass") {
+export function canonicalUnitFor( dimension: InventoryDimension ): UnitCode {
+	if ( dimension === "mass" ) {
 		return "g";
 	}
 
-	if (dimension === "volume") {
+	if ( dimension === "volume" ) {
 		return "ml";
 	}
 
 	return "each";
 }
 
-export function assertUnitDimension(unitCode: string, dimension: InventoryDimension) {
-	const unit = getUnit(unitCode);
+export function assertUnitDimension( unitCode: string, dimension: InventoryDimension ) {
+	const unit = getUnit( unitCode );
 
-	if (unit.dimension !== dimension) {
-		throw new UnitConversionError(`${unitCode} is not compatible with ${dimension}.`);
+	if ( unit.dimension !== dimension ) {
+		throw new UnitConversionError( `${unitCode} is not compatible with ${dimension}.` );
 	}
 
 	return unit;
@@ -74,14 +74,14 @@ export function convertToBase(
 	options: { allowZero?: boolean } = {},
 ) {
 	try {
-		const parsedQuantity = parseQuantity(quantity, { allowZero: options.allowZero ?? false });
-		const unit = assertUnitDimension(unitCode, dimension);
-		const converted = parsedQuantity.mul(new ExactDecimal(unit.toBaseFactor));
+		const parsedQuantity = parseQuantity( quantity, { allowZero: options.allowZero ?? false } );
+		const unit = assertUnitDimension( unitCode, dimension );
+		const converted = parsedQuantity.mul( new ExactDecimal( unit.toBaseFactor ) );
 
-		return serializeExactQuantity(converted);
-	} catch (error) {
-		if (error instanceof InvalidDecimalError) {
-			throw new UnitConversionError("The exact canonical quantity cannot be persisted.");
+		return serializeExactQuantity( converted );
+	} catch ( error ) {
+		if ( error instanceof InvalidDecimalError ) {
+			throw new UnitConversionError( "The exact canonical quantity cannot be persisted." );
 		}
 
 		throw error;
@@ -93,9 +93,9 @@ export function convertFromBase(
 	unitCode: string,
 	dimension: InventoryDimension,
 ) {
-	const parsedQuantity = parseQuantity(baseQuantity);
-	const unit = assertUnitDimension(unitCode, dimension);
-	const converted = parsedQuantity.div(new ExactDecimal(unit.toBaseFactor));
+	const parsedQuantity = parseQuantity( baseQuantity );
+	const unit = assertUnitDimension( unitCode, dimension );
+	const converted = parsedQuantity.div( new ExactDecimal( unit.toBaseFactor ) );
 
-	return serializePlainDecimal(converted);
+	return serializePlainDecimal( converted );
 }

@@ -16,36 +16,36 @@ export class InvitationError extends Error {
 		| "invitation_email_mismatch"
 		| "already_member";
 
-	constructor(code: InvitationError["code"], message: string) {
-		super(message);
+	constructor( code: InvitationError["code"], message: string ) {
+		super( message );
 		this.name = "InvitationError";
 		this.code = code;
 	}
 }
 
-export function normalizeInvitationEmail(email: string) {
+export function normalizeInvitationEmail( email: string ) {
 	return email.trim().toLowerCase();
 }
 
-export function hashInvitationToken(rawToken: string) {
-	if (!rawToken) {
-		throw new InvitationError("invalid_invitation", "The invitation token is missing.");
+export function hashInvitationToken( rawToken: string ) {
+	if ( !rawToken ) {
+		throw new InvitationError( "invalid_invitation", "The invitation token is missing." );
 	}
 
-	return createHash("sha256").update(rawToken, "utf8").digest("hex");
+	return createHash( "sha256" ).update( rawToken, "utf8" ).digest( "hex" );
 }
 
 export function createInvitationToken() {
-	const rawToken = randomBytes(32).toString("base64url");
+	const rawToken = randomBytes( 32 ).toString( "base64url" );
 
 	return {
 		rawToken,
-		tokenHash: hashInvitationToken(rawToken),
+		tokenHash: hashInvitationToken( rawToken ),
 	};
 }
 
-export function defaultInvitationExpiry(now: Date) {
-	return new Date(now.getTime() + invitationLifetimeMilliseconds);
+export function defaultInvitationExpiry( now: Date ) {
+	return new Date( now.getTime() + invitationLifetimeMilliseconds );
 }
 
 export function assertInvitationAcceptable(
@@ -53,15 +53,15 @@ export function assertInvitationAcceptable(
 	principalEmail: string,
 	now: Date,
 ) {
-	if (invitation.acceptedAt) {
-		throw new InvitationError("invitation_replayed", "The invitation has already been accepted.");
+	if ( invitation.acceptedAt ) {
+		throw new InvitationError( "invitation_replayed", "The invitation has already been accepted." );
 	}
 
-	if (invitation.expiresAt.getTime() <= now.getTime()) {
-		throw new InvitationError("invitation_expired", "The invitation has expired.");
+	if ( invitation.expiresAt.getTime() <= now.getTime() ) {
+		throw new InvitationError( "invitation_expired", "The invitation has expired." );
 	}
 
-	if (invitation.invitedEmail !== normalizeInvitationEmail(principalEmail)) {
+	if ( invitation.invitedEmail !== normalizeInvitationEmail( principalEmail ) ) {
 		throw new InvitationError(
 			"invitation_email_mismatch",
 			"The authenticated email does not match the invitation.",

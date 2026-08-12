@@ -11,39 +11,39 @@ const items = [
 	{ id: "unknown", name: "Unknown", dimension: "mass" as const, averageUnitCost: null },
 ];
 
-describe("scratch calculator UI", () => {
-	it("adds, removes, and changes a cost-line type", () => {
-		renderWithMessages(<ScratchCalculator items={items} />);
+describe( "scratch calculator UI", () => {
+	it( "adds, removes, and changes a cost-line type", () => {
+		renderWithMessages( <ScratchCalculator items={items} /> );
 
-		fireEvent.click(screen.getByRole("button", { name: "Add line" }));
-		expect(screen.getByRole("group", { name: "Cost line 2" })).toBeInTheDocument();
-		fireEvent.change(screen.getAllByRole("combobox", { name: /type for cost line/i })[0], {
+		fireEvent.click( screen.getByRole( "button", { name: "Add line" } ) );
+		expect( screen.getByRole( "group", { name: "Cost line 2" } ) ).toBeInTheDocument();
+		fireEvent.change( screen.getAllByRole( "combobox", { name: /type for cost line/i } )[0], {
 			target: { value: "yield" },
-		});
-		expect(screen.getByText("Source quantity")).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("button", { name: "Remove cost line 2" }));
-		expect(screen.queryByRole("group", { name: "Cost line 2" })).not.toBeInTheDocument();
-	});
+		} );
+		expect( screen.getByText( "Source quantity" ) ).toBeInTheDocument();
+		fireEvent.click( screen.getByRole( "button", { name: "Remove cost line 2" } ) );
+		expect( screen.queryByRole( "group", { name: "Cost line 2" } ) ).not.toBeInTheDocument();
+	} );
 
-	it("associates accessible errors with invalid quantity inputs", () => {
-		renderWithMessages(<ScratchCalculator items={items} />);
-		const quantity = screen.getByRole("textbox", { name: "Quantity used" });
+	it( "associates accessible errors with invalid quantity inputs", () => {
+		renderWithMessages( <ScratchCalculator items={items} /> );
+		const quantity = screen.getByRole( "textbox", { name: "Quantity used" } );
 
-		fireEvent.change(quantity, { target: { value: "0" } });
+		fireEvent.change( quantity, { target: { value: "0" } } );
 
-		expect(screen.getByRole("alert")).toHaveTextContent(/positive quantities/i);
-		expect(quantity).toHaveAttribute("aria-invalid", "true");
-		expect(quantity).toHaveAttribute("aria-describedby", "calculator-error");
-	});
+		expect( screen.getByRole( "alert" ) ).toHaveTextContent( /positive quantities/i );
+		expect( quantity ).toHaveAttribute( "aria-invalid", "true" );
+		expect( quantity ).toHaveAttribute( "aria-describedby", "calculator-error" );
+	} );
 
-	it("renders exact known total and unknown-cost incomplete state", () => {
+	it( "renders exact known total and unknown-cost incomplete state", () => {
 		const { rerender } = renderWithMessages(
 			<ScratchCalculator
 				items={items}
 				initialLines={[{ type: "direct", stockItemId: "creamer", quantity: "20", unitCode: "g" }]}
 			/>,
 		);
-		expect(screen.getAllByText(/RM\s0\.12/)).toHaveLength(2);
+		expect( screen.getAllByText( /RM\s0\.12/ ) ).toHaveLength( 2 );
 
 		rerender(
 			<NextIntlFixture>
@@ -54,11 +54,11 @@ describe("scratch calculator UI", () => {
 				/>
 			</NextIntlFixture>,
 		);
-		expect(screen.getAllByText("Incomplete cost").length).toBeGreaterThan(0);
-	});
-});
+		expect( screen.getAllByText( "Incomplete cost" ).length ).toBeGreaterThan( 0 );
+	} );
+} );
 
-function NextIntlFixture({ children }: Readonly<{ children: ReactNode }>) {
+function NextIntlFixture( { children }: Readonly<{ children: ReactNode }> ) {
 	return (
 		<NextIntlClientProvider locale="en-MY" timeZone="Asia/Kuala_Lumpur" messages={messages}>
 			{children}

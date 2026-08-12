@@ -13,12 +13,12 @@ export type AuthActionState = Readonly<{
 	field?: "name" | "email" | "password" | "token";
 }>;
 
-const signInInput = z.object({
+const signInInput = z.object( {
 	email: z.email(),
-	password: z.string().min(8),
-});
+	password: z.string().min( 8 ),
+} );
 
-const signUpInput = signInInput.extend({ name: z.string().trim().min(1).max(200) });
+const signUpInput = signInInput.extend( { name: z.string().trim().min( 1 ).max( 200 ) } );
 
 export async function signInAction(
 	_previous: AuthActionState,
@@ -26,16 +26,16 @@ export async function signInAction(
 ): Promise<AuthActionState> {
 	const auth = getNeonAuth();
 
-	if (!auth) {
+	if ( !auth ) {
 		return { status: "error", messageKey: "providerUnconfigured" };
 	}
 
-	const input = signInInput.safeParse({
-		email: formData.get("email"),
-		password: formData.get("password"),
-	});
+	const input = signInInput.safeParse( {
+		email: formData.get( "email" ),
+		password: formData.get( "password" ),
+	} );
 
-	if (!input.success) {
+	if ( !input.success ) {
 		const field = input.error.issues[0]?.path[0];
 		return {
 			status: "error",
@@ -44,13 +44,13 @@ export async function signInAction(
 		};
 	}
 
-	const result = await auth.signIn.email(input.data);
+	const result = await auth.signIn.email( input.data );
 
-	if (result.error) {
+	if ( result.error ) {
 		return { status: "error", messageKey: "signInFailed" };
 	}
 
-	redirect("/shops");
+	redirect( "/shops" );
 }
 
 export async function signUpAction(
@@ -59,17 +59,17 @@ export async function signUpAction(
 ): Promise<AuthActionState> {
 	const auth = getNeonAuth();
 
-	if (!auth) {
+	if ( !auth ) {
 		return { status: "error", messageKey: "providerUnconfigured" };
 	}
 
-	const input = signUpInput.safeParse({
-		name: formData.get("name"),
-		email: formData.get("email"),
-		password: formData.get("password"),
-	});
+	const input = signUpInput.safeParse( {
+		name: formData.get( "name" ),
+		email: formData.get( "email" ),
+		password: formData.get( "password" ),
+	} );
 
-	if (!input.success) {
+	if ( !input.success ) {
 		const field = input.error.issues[0]?.path[0];
 		return {
 			status: "error",
@@ -78,7 +78,7 @@ export async function signUpAction(
 		};
 	}
 
-	const result = await registerInvitationIdentity(auth, input.data);
+	const result = await registerInvitationIdentity( auth, input.data );
 
 	return result.ok
 		? { status: "idle", messageKey: "registrationPending" }
@@ -88,30 +88,30 @@ export async function signUpAction(
 export async function signOutAction() {
 	const auth = getNeonAuth();
 
-	if (auth) {
+	if ( auth ) {
 		await auth.signOut();
 	}
 
-	redirect("/sign-in");
+	redirect( "/sign-in" );
 }
 
 export async function acceptInvitationAction(
 	_previous: AuthActionState,
 	formData: FormData,
 ): Promise<AuthActionState> {
-	const token = z.string().min(16).safeParse(formData.get("token"));
+	const token = z.string().min( 16 ).safeParse( formData.get( "token" ) );
 
-	if (!token.success) {
+	if ( !token.success ) {
 		return { status: "error", messageKey: "invalidInvitation", field: "token" };
 	}
 
 	try {
-		await runAuthenticatedPrincipal((principal, runAsPrincipal) =>
-			acceptInvitation(runAsPrincipal, principal, token.data),
+		await runAuthenticatedPrincipal( ( principal, runAsPrincipal ) =>
+			acceptInvitation( runAsPrincipal, principal, token.data ),
 		);
 	} catch {
 		return { status: "error", messageKey: "invitationFailed", field: "token" };
 	}
 
-	redirect("/shops");
+	redirect( "/shops" );
 }

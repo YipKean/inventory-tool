@@ -32,8 +32,8 @@ export type NormalizedStocktakeCount = StocktakeCountInput &
 export class StocktakeValidationError extends Error {
 	readonly code = "stocktake_validation_error";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "StocktakeValidationError";
 	}
 }
@@ -42,7 +42,7 @@ export class UnknownStocktakeValuationError extends Error {
 	readonly code = "stocktake_valuation_required";
 
 	constructor() {
-		super("Positive discovered stock requires an existing known cost or confirmed valuation.");
+		super( "Positive discovered stock requires an existing known cost or confirmed valuation." );
 		this.name = "UnknownStocktakeValuationError";
 	}
 }
@@ -57,51 +57,51 @@ export function normalizeStocktakeCount(
 ): NormalizedStocktakeCount {
 	try {
 		if (
-			!Number.isSafeInteger(context.expectedBalanceVersion) ||
+			!Number.isSafeInteger( context.expectedBalanceVersion ) ||
 			context.expectedBalanceVersion < 0
 		) {
-			throw new StocktakeValidationError("The captured balance version is invalid.");
+			throw new StocktakeValidationError( "The captured balance version is invalid." );
 		}
 
-		const countedQuantity = parseQuantity(input.countedQuantity);
-		const expected = parseQuantity(context.expectedBaseQuantity);
+		const countedQuantity = parseQuantity( input.countedQuantity );
+		const expected = parseQuantity( context.expectedBaseQuantity );
 		const countedBaseQuantity = convertToBase(
 			input.countedQuantity,
 			input.countedUnitCode,
 			context.dimension,
 			{ allowZero: true },
 		);
-		const variance = serializeExactQuantity(new ExactDecimal(countedBaseQuantity).sub(expected));
-		const varianceDecimal = new ExactDecimal(variance);
+		const variance = serializeExactQuantity( new ExactDecimal( countedBaseQuantity ).sub( expected ) );
+		const varianceDecimal = new ExactDecimal( variance );
 		const hasExplicitValue =
 			input.explicitInventoryValue !== undefined && input.explicitInventoryValue !== null;
 
-		if (varianceDecimal.lte(0) && (hasExplicitValue || input.valuationConfirmed)) {
+		if ( varianceDecimal.lte( 0 ) && ( hasExplicitValue || input.valuationConfirmed ) ) {
 			throw new StocktakeValidationError(
 				"Explicit valuation is valid only for a positive stocktake variance.",
 			);
 		}
 
-		if (varianceDecimal.gt(0) && hasExplicitValue !== Boolean(input.valuationConfirmed)) {
-			throw new StocktakeValidationError("Explicit valuation must be confirmed.");
+		if ( varianceDecimal.gt( 0 ) && hasExplicitValue !== Boolean( input.valuationConfirmed ) ) {
+			throw new StocktakeValidationError( "Explicit valuation must be confirmed." );
 		}
 
 		return {
 			stockItemId: input.stockItemId,
-			countedQuantity: serializePlainDecimal(countedQuantity),
+			countedQuantity: serializePlainDecimal( countedQuantity ),
 			countedUnitCode: input.countedUnitCode,
 			explicitInventoryValue: hasExplicitValue
-				? serializePlainDecimal(parseMoney(input.explicitInventoryValue as string))
+				? serializePlainDecimal( parseMoney( input.explicitInventoryValue as string ) )
 				: null,
 			valuationConfirmed: hasExplicitValue,
 			dimension: context.dimension,
-			expectedBaseQuantity: serializePlainDecimal(expected),
+			expectedBaseQuantity: serializePlainDecimal( expected ),
 			expectedBalanceVersion: context.expectedBalanceVersion,
 			countedBaseQuantity,
 			variance,
 		};
-	} catch (error) {
-		if (error instanceof StocktakeValidationError) {
+	} catch ( error ) {
+		if ( error instanceof StocktakeValidationError ) {
 			throw error;
 		}
 
@@ -117,17 +117,17 @@ export function valuePositiveStocktakeVariance(
 	explicitInventoryValue: DecimalString | null,
 	valuationConfirmed: boolean,
 ) {
-	const positiveVariance = parseQuantity(variance, { allowZero: false });
+	const positiveVariance = parseQuantity( variance, { allowZero: false } );
 
-	if (explicitInventoryValue !== null && valuationConfirmed) {
-		return serializePlainDecimal(parseMoney(explicitInventoryValue));
+	if ( explicitInventoryValue !== null && valuationConfirmed ) {
+		return serializePlainDecimal( parseMoney( explicitInventoryValue ) );
 	}
 
-	if (currentAverageUnitCost === null) {
+	if ( currentAverageUnitCost === null ) {
 		throw new UnknownStocktakeValuationError();
 	}
 
-	const average = parseUnitCost(currentAverageUnitCost);
+	const average = parseUnitCost( currentAverageUnitCost );
 
-	return serializeMoney(positiveVariance.mul(average));
+	return serializeMoney( positiveVariance.mul( average ) );
 }

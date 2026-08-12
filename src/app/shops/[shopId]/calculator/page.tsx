@@ -4,13 +4,13 @@ import { TranslatedBoundaryPage } from "@/components/translated-boundary-page";
 
 type CalculatorPageProperties = Readonly<{ params: Promise<{ shopId: string }> }>;
 
-export default async function CalculatorPage({ params }: CalculatorPageProperties) {
+export default async function CalculatorPage( { params }: CalculatorPageProperties ) {
 	const shopId = z
 		.string()
 		.uuid()
-		.safeParse((await params).shopId);
+		.safeParse( ( await params ).shopId );
 
-	if (!shopId.success) {
+	if ( !shopId.success ) {
 		notFound();
 	}
 

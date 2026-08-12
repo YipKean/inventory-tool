@@ -5,18 +5,18 @@ import { renderWithMessages } from "@/test/render";
 
 const setTheme = vi.fn();
 
-vi.mock("next-themes", () => ({
-	useTheme: () => ({ theme: "dark", setTheme }),
-}));
+vi.mock( "next-themes", () => ( {
+	useTheme: () => ( { theme: "dark", setTheme } ),
+} ) );
 
-describe("theme control", () => {
-	beforeEach(() => setTheme.mockClear());
+describe( "theme control", () => {
+	beforeEach( () => setTheme.mockClear() );
 
-	it("cycles from dark to light with an accessible name", () => {
-		renderWithMessages(<ThemeToggle />);
-		const control = screen.getByRole("button", { name: /theme: dark.*light/i });
+	it( "cycles from dark to light with an accessible name", () => {
+		renderWithMessages( <ThemeToggle /> );
+		const control = screen.getByRole( "button", { name: /theme: dark.*light/i } );
 
-		fireEvent.click(control);
-		expect(setTheme).toHaveBeenCalledWith("light");
-	});
-});
+		fireEvent.click( control );
+		expect( setTheme ).toHaveBeenCalledWith( "light" );
+	} );
+} );

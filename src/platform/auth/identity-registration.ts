@@ -6,7 +6,7 @@ export type InvitationIdentityInput = Readonly<{
 
 export type InvitationIdentityAuth = Readonly<{
 	signUp: Readonly<{
-		email(input: InvitationIdentityInput): Promise<Readonly<{ error?: unknown }>>;
+		email( input: InvitationIdentityInput ): Promise<Readonly<{ error?: unknown }>>;
 	}>;
 }>;
 
@@ -14,7 +14,7 @@ export async function registerInvitationIdentity(
 	auth: InvitationIdentityAuth,
 	input: InvitationIdentityInput,
 ) {
-	const result = await auth.signUp.email(input);
+	const result = await auth.signUp.email( input );
 
 	return result.error ? { ok: false as const } : { ok: true as const };
 }

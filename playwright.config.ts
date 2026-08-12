@@ -1,9 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-export default defineConfig({
+export default defineConfig( {
 	testDir: "./tests/e2e",
 	fullyParallel: true,
-	forbidOnly: Boolean(process.env.CI),
+	forbidOnly: Boolean( process.env.CI ),
 	retries: process.env.CI ? 2 : 0,
 	reporter: "html",
 	use: {
@@ -30,4 +30,4 @@ export default defineConfig({
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,
 	},
-});
+} );

@@ -16,7 +16,7 @@ export class BalanceProjectionMismatchError extends Error {
 	readonly code = "balance_projection_mismatch";
 
 	constructor() {
-		super("The inventory balance projection does not match immutable movement replay.");
+		super( "The inventory balance projection does not match immutable movement replay." );
 		this.name = "BalanceProjectionMismatchError";
 	}
 }
@@ -26,7 +26,7 @@ export function readBalanceReplay(
 	actor: ActorAuthorizationContext,
 	shopId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
+	assertActorCan( actor, "viewInventory", shopId );
 
 	return transaction.query<ReplayedInventoryBalance>(
 		`SELECT
@@ -47,7 +47,7 @@ export async function assertBalanceProjectionMatchesReplay(
 	actor: ActorAuthorizationContext,
 	shopId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
+	assertActorCan( actor, "viewInventory", shopId );
 	const mismatches = await transaction.query<{ stock_item_id: string }>(
 		`SELECT balances.stock_item_id
 		 FROM inventory_balances balances
@@ -66,7 +66,7 @@ export async function assertBalanceProjectionMatchesReplay(
 		[actor.organizationId, shopId],
 	);
 
-	if (mismatches.rows.length > 0) {
+	if ( mismatches.rows.length > 0 ) {
 		throw new BalanceProjectionMismatchError();
 	}
 }

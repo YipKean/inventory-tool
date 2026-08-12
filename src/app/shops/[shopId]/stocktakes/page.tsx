@@ -4,13 +4,13 @@ import { TranslatedBoundaryPage } from "@/components/translated-boundary-page";
 
 type StocktakesPageProperties = Readonly<{ params: Promise<{ shopId: string }> }>;
 
-export default async function StocktakesPage({ params }: StocktakesPageProperties) {
+export default async function StocktakesPage( { params }: StocktakesPageProperties ) {
 	const shopId = z
 		.string()
 		.uuid()
-		.safeParse((await params).shopId);
+		.safeParse( ( await params ).shopId );
 
-	if (!shopId.success) {
+	if ( !shopId.success ) {
 		notFound();
 	}
 

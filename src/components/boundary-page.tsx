@@ -17,7 +17,7 @@ type BoundaryPageProperties = Readonly<{
 	action?: Readonly<{ href: string; label: string }>;
 }>;
 
-export function BoundaryPage({
+export function BoundaryPage( {
 	eyebrow,
 	title,
 	description,
@@ -29,7 +29,7 @@ export function BoundaryPage({
 	setupDescription,
 	showSetup = true,
 	action,
-}: BoundaryPageProperties) {
+}: BoundaryPageProperties ) {
 	return (
 		<div className="page-stack">
 			<PageHeader
@@ -41,13 +41,13 @@ export function BoundaryPage({
 			/>
 			<Surface title={sectionTitle} description={sectionDescription}>
 				<div className="workflow-grid">
-					{cards.map((card) => (
+					{cards.map( ( card ) => (
 						<article className="workflow-card" key={card.title}>
 							<CheckCircle2 size={20} aria-hidden="true" />
 							<h3>{card.title}</h3>
 							<p>{card.description}</p>
 						</article>
-					))}
+					) )}
 				</div>
 			</Surface>
 			{showSetup ? <SetupState title={setupTitle} description={setupDescription} /> : null}

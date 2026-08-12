@@ -56,3 +56,10 @@ Verification evidence and any remaining limitations are reported at the end of t
 - Added focused auth, request-boundary, setup, action-form, route-wiring, and seed regressions. Final execution remained subject to the environment's process-spawn permission.
 - Replaced delivery-gate placeholders with translated responsive Foundation surfaces, a route-aware mobile/compact-desktop shell, persisted themes, accessible focus/dialog/form behavior, and a clearly labelled no-persistence acceptance harness.
 - Verified 18 browser acceptance scenarios across 390×844, 820×1180, and 1440×900 after installing the project-pinned Playwright Chromium runtime.
+
+## 2026-08-13 — Module delivery and code formatting
+
+- Changed post-Foundation delivery to one complete vertical module followed by user review before the next module begins.
+- Limited each initial module UI to the surface needed for behavioral testing; polished UI follows approval of the workflow and terminology.
+- Adopted the shared ESLint conventions, including tab indentation and spaces inside parentheses.
+- Assigned JavaScript and TypeScript formatting to ESLint so Prettier cannot remove the required parenthesis spacing.

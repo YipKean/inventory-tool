@@ -3,14 +3,14 @@ import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { defineConfig } from "vitest/config";
 
-config({ path: ".env.local", quiet: true });
+config( { path: ".env.local", quiet: true } );
 
-const rootDirectory = path.dirname(fileURLToPath(import.meta.url));
+const rootDirectory = path.dirname( fileURLToPath( import.meta.url ) );
 
-export default defineConfig({
+export default defineConfig( {
 	resolve: {
 		alias: {
-			"@": path.resolve(rootDirectory, "src"),
+			"@": path.resolve( rootDirectory, "src" ),
 		},
 	},
 	test: {
@@ -20,4 +20,4 @@ export default defineConfig({
 		testTimeout: 30_000,
 		hookTimeout: 30_000,
 	},
-});
+} );

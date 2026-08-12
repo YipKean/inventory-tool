@@ -7,20 +7,20 @@ import { seedLocalFoundation } from "@/platform/seed/local-seed";
 const migrationDatabaseUrl = process.env.MIGRATION_DATABASE_URL;
 const runtimeDatabaseUrl = process.env.RUNTIME_DATABASE_URL;
 
-if (!migrationDatabaseUrl || !runtimeDatabaseUrl) {
-	throw new Error("MIGRATION_DATABASE_URL and RUNTIME_DATABASE_URL are required.");
+if ( !migrationDatabaseUrl || !runtimeDatabaseUrl ) {
+	throw new Error( "MIGRATION_DATABASE_URL and RUNTIME_DATABASE_URL are required." );
 }
 
-const migrationPool = new Pool({ connectionString: migrationDatabaseUrl, max: 1 });
-const runtimeDatabase = createLocalDatabase(runtimeDatabaseUrl, { maxConnections: 1 });
+const migrationPool = new Pool( { connectionString: migrationDatabaseUrl, max: 1 } );
+const runtimeDatabase = createLocalDatabase( runtimeDatabaseUrl, { maxConnections: 1 } );
 
-afterAll(async () => {
+afterAll( async () => {
 	await runtimeDatabase.close();
 	await migrationPool.end();
-});
+} );
 
-describe("local Foundation seed", () => {
-	it("is idempotent through runtime-role application services", async () => {
+describe( "local Foundation seed", () => {
+	it( "is idempotent through runtime-role application services", async () => {
 		const suffix = randomUUID();
 		const principal = {
 			subject: `seed-owner-${suffix}`,
@@ -44,7 +44,7 @@ describe("local Foundation seed", () => {
 		const organizationId = fixture.rows[0]!.organization_id;
 		const input = { organizationId, principal };
 
-		const first = await seedLocalFoundation(runtimeDatabase, input);
+		const first = await seedLocalFoundation( runtimeDatabase, input );
 		const before = await migrationPool.query<{
 			transactions: number;
 			movements: number;
@@ -62,7 +62,7 @@ describe("local Foundation seed", () => {
 			[organizationId, first.stockItemId],
 		);
 
-		const second = await seedLocalFoundation(runtimeDatabase, input);
+		const second = await seedLocalFoundation( runtimeDatabase, input );
 		const after = await migrationPool.query(
 			`SELECT
 				(SELECT count(*)::int FROM inventory_transactions WHERE organization_id = $1) AS transactions,
@@ -74,8 +74,8 @@ describe("local Foundation seed", () => {
 			[organizationId, first.stockItemId],
 		);
 
-		expect(second).toEqual(first);
-		expect(after.rows).toEqual(before.rows);
-		expect(before.rows[0]).toMatchObject({ quantity: "1000.000000", inventory_value: "6.000000" });
-	});
-});
+		expect( second ).toEqual( first );
+		expect( after.rows ).toEqual( before.rows );
+		expect( before.rows[0] ).toMatchObject( { quantity: "1000.000000", inventory_value: "6.000000" } );
+	} );
+} );

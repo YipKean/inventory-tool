@@ -19,8 +19,8 @@ type SignInLabels = Readonly<{
 	signInFailed: string;
 }>;
 
-export function SignInForm({ labels }: Readonly<{ labels: SignInLabels }>) {
-	const [state, action, pending] = useActionState(signInAction, initialState);
+export function SignInForm( { labels }: Readonly<{ labels: SignInLabels }> ) {
+	const [state, action, pending] = useActionState( signInAction, initialState );
 	const error = state.messageKey ? labels[state.messageKey as keyof SignInLabels] : null;
 
 	return (
@@ -70,8 +70,8 @@ type SignUpLabels = Readonly<{
 	registrationPending: string;
 }>;
 
-export function InvitationIdentityForm({ labels }: Readonly<{ labels: SignUpLabels }>) {
-	const [state, action, pending] = useActionState(signUpAction, initialState);
+export function InvitationIdentityForm( { labels }: Readonly<{ labels: SignUpLabels }> ) {
+	const [state, action, pending] = useActionState( signUpAction, initialState );
 	const message = state.messageKey ? labels[state.messageKey as keyof SignUpLabels] : null;
 
 	return (
@@ -110,8 +110,8 @@ type InvitationLabels = Readonly<{
 	invitationFailed: string;
 }>;
 
-export function InvitationAcceptanceForm({ labels }: Readonly<{ labels: InvitationLabels }>) {
-	const [state, action, pending] = useActionState(acceptInvitationAction, initialState);
+export function InvitationAcceptanceForm( { labels }: Readonly<{ labels: InvitationLabels }> ) {
+	const [state, action, pending] = useActionState( acceptInvitationAction, initialState );
 	const error = state.messageKey ? labels[state.messageKey as keyof InvitationLabels] : null;
 
 	return (
@@ -120,7 +120,7 @@ export function InvitationAcceptanceForm({ labels }: Readonly<{ labels: Invitati
 				<span>{labels.token}</span>
 				<input
 					aria-describedby={error ? "invitation-error" : undefined}
-					aria-invalid={Boolean(error) || undefined}
+					aria-invalid={Boolean( error ) || undefined}
 					autoComplete="off"
 					name="token"
 					required

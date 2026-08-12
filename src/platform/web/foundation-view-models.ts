@@ -33,26 +33,28 @@ export type OperationalRecord = Readonly<{
 	actionLabel?: string;
 }>;
 
+type ReadyOperationalViewModel = Readonly<{
+	status: "ready";
+	organizationId: string;
+	role: string;
+	records: readonly OperationalRecord[];
+	shops: readonly Readonly<{ id: string; name: string }>[];
+	options: readonly Readonly<{
+		id: string;
+		label: string;
+		meta?: string;
+		cost?: string | null;
+	}>[];
+}>;
+
 export type OperationalViewModel =
 	| Readonly<{ status: "provider_unconfigured" | "signed_out" | "no_access" }>
-	| Readonly<{
-			status: "ready";
-			organizationId: string;
-			role: string;
-			records: readonly OperationalRecord[];
-			shops: readonly Readonly<{ id: string; name: string }>[];
-			options: readonly Readonly<{
-				id: string;
-				label: string;
-				meta?: string;
-				cost?: string | null;
-			}>[];
-	  }>;
+	| ReadyOperationalViewModel;
 
-function text(value: unknown) {
-	if (value === null || value === undefined) return "—";
-	if (value instanceof Date) return value.toISOString();
-	return String(value);
+function text( value: unknown ) {
+	if ( value === null || value === undefined ) return "—";
+	if ( value instanceof Date ) return value.toISOString();
+	return String( value );
 }
 
 function record(
@@ -64,10 +66,10 @@ function record(
 	actionLabel?: string,
 ): OperationalRecord {
 	return {
-		id: text(id),
-		primary: text(primary),
-		secondary: text(secondary),
-		meta: text(meta),
+		id: text( id ),
+		primary: text( primary ),
+		secondary: text( secondary ),
+		meta: text( meta ),
 		href,
 		actionLabel,
 	};
@@ -99,7 +101,7 @@ async function loadReadyShopRoute(
 	shopId: string,
 	entityId: string | undefined,
 ) {
-	return runAuthenticatedShop(shopId, async ({ actor, transaction }) => {
+	return runAuthenticatedShop( shopId, async ( { actor, transaction } ) => {
 		let records: OperationalRecord[] = [];
 		let options: { id: string; label: string; meta?: string; cost?: string | null }[] = [];
 		const visibleShops = await transaction.query<{ id: string; name: string }>(
@@ -107,9 +109,9 @@ async function loadReadyShopRoute(
 			[actor.organizationId],
 		);
 
-		if (route === "overview") {
-			const result = await listStockStatus(transaction, actor, shopId);
-			records = result.rows.map((row) =>
+		if ( route === "overview" ) {
+			const result = await listStockStatus( transaction, actor, shopId );
+			records = result.rows.map( ( row ) =>
 				record(
 					row.stock_item_id,
 					row.name,
@@ -119,10 +121,10 @@ async function loadReadyShopRoute(
 					"viewItem",
 				),
 			);
-		} else if (route === "catalog" || route === "calculator" || route === "receiptNew") {
-			const result = await listStockItems(transaction, actor, shopId);
-			const active = result.rows.filter((row) => !row.archived_at);
-			records = active.map((row) =>
+		} else if ( route === "catalog" || route === "calculator" || route === "receiptNew" ) {
+			const result = await listStockItems( transaction, actor, shopId );
+			const active = result.rows.filter( ( row ) => !row.archived_at );
+			records = active.map( ( row ) =>
 				record(
 					row.id,
 					row.name,
@@ -132,15 +134,15 @@ async function loadReadyShopRoute(
 					route === "catalog" ? "viewItem" : undefined,
 				),
 			);
-			options = active.map((row) => ({
+			options = active.map( ( row ) => ( {
 				id: row.id,
 				label: row.name,
 				meta: row.dimension,
 				cost: row.average_unit_cost,
-			}));
-		} else if (route === "item" || route === "clone") {
-			if (!entityId) throw new AuthenticatedRequestError("no_access");
-			const result = await getStockItemDetail(transaction, actor, shopId, entityId);
+			} ) );
+		} else if ( route === "item" || route === "clone" ) {
+			if ( !entityId ) throw new AuthenticatedRequestError( "no_access" );
+			const result = await getStockItemDetail( transaction, actor, shopId, entityId );
 			records = [
 				record(
 					result.item.id,
@@ -150,20 +152,20 @@ async function loadReadyShopRoute(
 					route === "item" ? `/shops/${shopId}/catalog/${result.item.id}/clone` : undefined,
 					route === "item" ? "cloneItem" : undefined,
 				),
-				...result.movements.map((movement) =>
-					record(movement.id, movement.source_type, movement.quantity_delta, movement.effective_at),
+				...result.movements.map( ( movement ) =>
+					record( movement.id, movement.source_type, movement.quantity_delta, movement.effective_at ),
 				),
 			];
-			if (route === "clone") {
+			if ( route === "clone" ) {
 				const destinations = await transaction.query<{ id: string; name: string }>(
 					"SELECT id, name FROM shops WHERE organization_id = $1 AND id <> $2 AND archived_at IS NULL ORDER BY lower(name)",
 					[actor.organizationId, shopId],
 				);
-				options = destinations.rows.map((shop) => ({ id: shop.id, label: shop.name }));
+				options = destinations.rows.map( ( shop ) => ( { id: shop.id, label: shop.name } ) );
 			}
-		} else if (route === "movements") {
-			const result = await listMovements(transaction, actor.organizationId, shopId);
-			records = result.rows.map((row) =>
+		} else if ( route === "movements" ) {
+			const result = await listMovements( transaction, actor.organizationId, shopId );
+			records = result.rows.map( ( row ) =>
 				record(
 					row.id,
 					row.name,
@@ -171,7 +173,7 @@ async function loadReadyShopRoute(
 					`${row.source_type} · ${row.created_at.toISOString()}`,
 				),
 			);
-		} else if (route === "receiving") {
+		} else if ( route === "receiving" ) {
 			const result = await transaction.query<{
 				id: string;
 				supplier: string | null;
@@ -181,7 +183,7 @@ async function loadReadyShopRoute(
 				"SELECT id, supplier, state, received_at FROM stock_receipts WHERE organization_id = $1 AND shop_id = $2 ORDER BY received_at DESC, id DESC",
 				[actor.organizationId, shopId],
 			);
-			records = result.rows.map((row) =>
+			records = result.rows.map( ( row ) =>
 				record(
 					row.id,
 					row.supplier ?? "—",
@@ -191,9 +193,9 @@ async function loadReadyShopRoute(
 					"viewReceipt",
 				),
 			);
-		} else if (route === "receiptDetail") {
-			if (!entityId) throw new AuthenticatedRequestError("no_access");
-			const result = await getReceipt(transaction, actor, shopId, entityId);
+		} else if ( route === "receiptDetail" ) {
+			if ( !entityId ) throw new AuthenticatedRequestError( "no_access" );
+			const result = await getReceipt( transaction, actor, shopId, entityId );
 			records = [
 				record(
 					result.receipt.id,
@@ -201,20 +203,20 @@ async function loadReadyShopRoute(
 					result.receipt.state,
 					result.receipt.received_at,
 				),
-				...result.lines.map((line, index) =>
+				...result.lines.map( ( line, index ) =>
 					record(
 						`${result.receipt.id}-${index}`,
-						(line as { stock_item_id?: unknown }).stock_item_id,
-						(line as { normalized_base_quantity?: unknown }).normalized_base_quantity,
-						(line as { total_value?: unknown }).total_value,
+						( line as { stock_item_id?: unknown } ).stock_item_id,
+						( line as { normalized_base_quantity?: unknown } ).normalized_base_quantity,
+						( line as { total_value?: unknown } ).total_value,
 					),
 				),
 			];
-			const items = await listStockItems(transaction, actor, shopId);
+			const items = await listStockItems( transaction, actor, shopId );
 			options = items.rows
-				.filter((row) => !row.archived_at)
-				.map((row) => ({ id: row.id, label: row.name, meta: row.dimension }));
-		} else if (route === "stocktakes") {
+				.filter( ( row ) => !row.archived_at )
+				.map( ( row ) => ( { id: row.id, label: row.name, meta: row.dimension } ) );
+		} else if ( route === "stocktakes" ) {
 			const result = await transaction.query<{
 				id: string;
 				type: string;
@@ -224,7 +226,7 @@ async function loadReadyShopRoute(
 				"SELECT id, type, state, counted_at FROM stocktakes WHERE organization_id = $1 AND shop_id = $2 ORDER BY counted_at DESC, id DESC",
 				[actor.organizationId, shopId],
 			);
-			records = result.rows.map((row) =>
+			records = result.rows.map( ( row ) =>
 				record(
 					row.id,
 					row.type,
@@ -234,13 +236,13 @@ async function loadReadyShopRoute(
 					"viewStocktake",
 				),
 			);
-			const items = await listStockItems(transaction, actor, shopId);
+			const items = await listStockItems( transaction, actor, shopId );
 			options = items.rows
-				.filter((row) => !row.archived_at)
-				.map((row) => ({ id: row.id, label: row.name, meta: row.preferred_display_unit_code }));
-		} else if (route === "stocktakeDetail") {
-			if (!entityId) throw new AuthenticatedRequestError("no_access");
-			const result = await getStocktake(transaction, actor, shopId, entityId);
+				.filter( ( row ) => !row.archived_at )
+				.map( ( row ) => ( { id: row.id, label: row.name, meta: row.preferred_display_unit_code } ) );
+		} else if ( route === "stocktakeDetail" ) {
+			if ( !entityId ) throw new AuthenticatedRequestError( "no_access" );
+			const result = await getStocktake( transaction, actor, shopId, entityId );
 			records = [
 				record(
 					result.stocktake.id,
@@ -248,15 +250,15 @@ async function loadReadyShopRoute(
 					result.stocktake.state,
 					result.stocktake.counted_at,
 				),
-				...result.lines.map((line) =>
-					record(line.id, line.stock_item_id, line.counted_quantity, line.variance),
+				...result.lines.map( ( line ) =>
+					record( line.id, line.stock_item_id, line.counted_quantity, line.variance ),
 				),
 			];
-			options = result.lines.map((line) => ({
+			options = result.lines.map( ( line ) => ( {
 				id: line.stock_item_id,
 				label: line.stock_item_id,
 				meta: line.counted_unit_code,
-			}));
+			} ) );
 		}
 
 		return {
@@ -267,7 +269,7 @@ async function loadReadyShopRoute(
 			options,
 			shops: visibleShops.rows,
 		};
-	});
+	} );
 }
 
 export async function loadOperationalRoute(
@@ -276,9 +278,9 @@ export async function loadOperationalRoute(
 	entityId?: string,
 ): Promise<OperationalViewModel> {
 	try {
-		return await loadReadyShopRoute(route, shopId, entityId);
-	} catch (error) {
-		if (error instanceof AuthenticatedRequestError) {
+		return await loadReadyShopRoute( route, shopId, entityId );
+	} catch ( error ) {
+		if ( error instanceof AuthenticatedRequestError ) {
 			return {
 				status:
 					error.code === "provider_unconfigured" || error.code === "signed_out"
@@ -291,20 +293,20 @@ export async function loadOperationalRoute(
 	}
 }
 
-export async function loadOrganizationRoute(kind: "shops" | "assignments" | "invitations") {
+export async function loadOrganizationRoute( kind: "shops" | "assignments" | "invitations" ) {
 	const request = await resolveAuthenticatedRequest();
 
-	if (request.status !== "authenticated") return request;
-	if (request.admission.status !== "admitted") return { status: "no_access" as const };
+	if ( request.status !== "authenticated" ) return request;
+	if ( request.admission.status !== "admitted" ) return { status: "no_access" as const };
 
 	const records: OperationalRecord[] = [];
 	const options: { id: string; label: string; meta?: string }[] = [];
 
-	const membership = [...request.admission.memberships].sort((left, right) =>
-		left.organizationId.localeCompare(right.organizationId),
+	const membership = [...request.admission.memberships].sort( ( left, right ) =>
+		left.organizationId.localeCompare( right.organizationId ),
 	)[0]!;
 
-	for (const selectedMembership of [membership]) {
+	for ( const selectedMembership of [membership] ) {
 		type OrganizationRecordRow = {
 			id: string;
 			name?: string;
@@ -317,14 +319,14 @@ export async function loadOrganizationRoute(kind: "shops" | "assignments" | "inv
 		};
 		const rows = await runAuthenticatedActor(
 			selectedMembership.organizationId,
-			({ actor, transaction }) => {
-				if (kind === "shops") {
+			( { actor, transaction } ) => {
+				if ( kind === "shops" ) {
 					return transaction.query<OrganizationRecordRow>(
 						"SELECT id, name, timezone FROM shops WHERE organization_id = $1 AND archived_at IS NULL ORDER BY lower(name)",
 						[actor.organizationId],
 					);
 				}
-				if (kind === "assignments") {
+				if ( kind === "assignments" ) {
 					return transaction.query<OrganizationRecordRow>(
 						`SELECT m.id, u.email, m.role,
 					 COALESCE(string_agg(s.name, ', ' ORDER BY s.name), '') AS shops
@@ -344,9 +346,9 @@ export async function loadOrganizationRoute(kind: "shops" | "assignments" | "inv
 		const choiceRows =
 			kind === "assignments" || kind === "invitations"
 				? await runAuthenticatedActor(
-						selectedMembership.organizationId,
-						async ({ actor, transaction }) => {
-							const memberships = await transaction.query<{
+					selectedMembership.organizationId,
+					async ( { actor, transaction } ) => {
+						const memberships = await transaction.query<{
 								id: string;
 								email: string;
 								role: string;
@@ -356,27 +358,27 @@ export async function loadOrganizationRoute(kind: "shops" | "assignments" | "inv
 					 WHERE m.organization_id = $1 AND m.role <> 'owner' ORDER BY u.email`,
 								[actor.organizationId],
 							);
-							const shops = await transaction.query<{ id: string; name: string }>(
-								"SELECT id, name FROM shops WHERE organization_id = $1 AND archived_at IS NULL ORDER BY lower(name)",
-								[actor.organizationId],
-							);
-							return { memberships: memberships.rows, shops: shops.rows };
-						},
-					)
+						const shops = await transaction.query<{ id: string; name: string }>(
+							"SELECT id, name FROM shops WHERE organization_id = $1 AND archived_at IS NULL ORDER BY lower(name)",
+							[actor.organizationId],
+						);
+						return { memberships: memberships.rows, shops: shops.rows };
+					},
+				)
 				: null;
 
-		if (choiceRows) {
+		if ( choiceRows ) {
 			options.push(
-				...choiceRows.memberships.map((row) => ({
+				...choiceRows.memberships.map( ( row ) => ( {
 					id: row.id,
 					label: `${row.email} · ${row.role}`,
 					meta: "membership",
-				})),
-				...choiceRows.shops.map((row) => ({ id: row.id, label: row.name, meta: "shop" })),
+				} ) ),
+				...choiceRows.shops.map( ( row ) => ( { id: row.id, label: row.name, meta: "shop" } ) ),
 			);
 		}
 
-		for (const row of rows.rows) {
+		for ( const row of rows.rows ) {
 			const value: OrganizationRecordRow = row;
 			records.push(
 				record(
@@ -397,6 +399,6 @@ export async function loadOrganizationRoute(kind: "shops" | "assignments" | "inv
 		role: membership.role,
 		records,
 		options,
-		shops: kind === "shops" ? records.map((entry) => ({ id: entry.id, name: entry.primary })) : [],
+		shops: kind === "shops" ? records.map( ( entry ) => ( { id: entry.id, name: entry.primary } ) ) : [],
 	};
 }

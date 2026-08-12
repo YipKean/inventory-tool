@@ -29,23 +29,23 @@ const bobaLines: readonly CostLineInput[] = [
 	},
 ];
 
-describe("scratch calculator", () => {
-	it("matches the exact boba fixture without intermediate rounding", () => {
-		const result = calculateScratchCost(bobaLines, [
+describe( "scratch calculator", () => {
+	it( "matches the exact boba fixture without intermediate rounding", () => {
+		const result = calculateScratchCost( bobaLines, [
 			{ stockItemId: "creamer", dimension: "mass", averageUnitCost: "0.006" },
 			{ stockItemId: "sugar", dimension: "mass", averageUnitCost: "0.006" },
 			{ stockItemId: "tea", dimension: "mass", averageUnitCost: "0.026" },
-		]);
+		] );
 
-		expect(result.lines.map((line) => line.cost)).toEqual(["0.12", "0.48", "0.26"]);
-		expect(result).toMatchObject({
+		expect( result.lines.map( ( line ) => line.cost ) ).toEqual( ["0.12", "0.48", "0.26"] );
+		expect( result ).toMatchObject( {
 			status: "complete",
 			knownSubtotal: "0.86",
 			completeTotal: "0.86",
-		});
-	});
+		} );
+	} );
 
-	it("keeps RM0 known while unknown cost makes only the total incomplete", () => {
+	it( "keeps RM0 known while unknown cost makes only the total incomplete", () => {
 		const result = calculateScratchCost(
 			[
 				{ type: "direct", stockItemId: "free", quantity: "2", unitCode: "each" },
@@ -59,19 +59,19 @@ describe("scratch calculator", () => {
 			],
 		);
 
-		expect(result.lines.map((line) => [line.status, line.cost])).toEqual([
+		expect( result.lines.map( ( line ) => [line.status, line.cost] ) ).toEqual( [
 			["known", "0"],
 			["known", "1"],
 			["incomplete", null],
-		]);
-		expect(result).toMatchObject({
+		] );
+		expect( result ).toMatchObject( {
 			status: "incomplete",
 			knownSubtotal: "1",
 			completeTotal: null,
-		});
-	});
+		} );
+	} );
 
-	it("allows an arbitrary output ratio in a dimension independent from the source", () => {
+	it( "allows an arbitrary output ratio in a dimension independent from the source", () => {
 		const result = calculateScratchCost(
 			[
 				{
@@ -88,28 +88,28 @@ describe("scratch calculator", () => {
 			[{ stockItemId: "concentrate", dimension: "volume", averageUnitCost: "0.01" }],
 		);
 
-		expect(result.completeTotal).toBe("25");
-	});
+		expect( result.completeTotal ).toBe( "25" );
+	} );
 
-	it.each(["0", "-1", "1e3", " 1"])("rejects invalid positive quantity %s", (quantity) => {
-		expect(() =>
+	it.each( ["0", "-1", "1e3", " 1"] )( "rejects invalid positive quantity %s", ( quantity ) => {
+		expect( () =>
 			calculateScratchCost(
 				[{ type: "direct", stockItemId: "item", quantity, unitCode: "g" }],
 				[{ stockItemId: "item", dimension: "mass", averageUnitCost: "1" }],
 			),
-		).toThrow(CostingInputError);
-	});
+		).toThrow( CostingInputError );
+	} );
 
-	it("rejects source and output dimension mismatches", () => {
+	it( "rejects source and output dimension mismatches", () => {
 		const item = [{ stockItemId: "item", dimension: "mass" as const, averageUnitCost: "1" }];
 
-		expect(() =>
+		expect( () =>
 			calculateScratchCost(
 				[{ type: "direct", stockItemId: "item", quantity: "1", unitCode: "ml" }],
 				item,
 			),
-		).toThrow(CostingInputError);
-		expect(() =>
+		).toThrow( CostingInputError );
+		expect( () =>
 			calculateScratchCost(
 				[
 					{
@@ -125,6 +125,6 @@ describe("scratch calculator", () => {
 				],
 				item,
 			),
-		).toThrow(CostingInputError);
-	});
-});
+		).toThrow( CostingInputError );
+	} );
+} );

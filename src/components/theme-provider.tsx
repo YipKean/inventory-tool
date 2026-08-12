@@ -7,7 +7,7 @@ type ThemeProviderProperties = Readonly<{
 	children: ReactNode;
 }>;
 
-export function ThemeProvider({ children }: ThemeProviderProperties) {
+export function ThemeProvider( { children }: ThemeProviderProperties ) {
 	return (
 		<NextThemeProvider attribute="class" defaultTheme="dark" enableSystem storageKey="stock-theme">
 			{children}

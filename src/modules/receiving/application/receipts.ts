@@ -48,8 +48,8 @@ type ReceiptRow = {
 export class ReceiptDraftError extends Error {
 	readonly code = "receipt_draft_invalid";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "ReceiptDraftError";
 	}
 }
@@ -58,7 +58,7 @@ export class ReceiptNotFoundError extends Error {
 	readonly code = "receipt_not_found";
 
 	constructor() {
-		super("The receipt was not found in the authoritative shop context.");
+		super( "The receipt was not found in the authoritative shop context." );
 		this.name = "ReceiptNotFoundError";
 	}
 }
@@ -67,34 +67,34 @@ export class ReceiptPostingConflictError extends Error {
 	readonly code = "receipt_posting_conflict";
 
 	constructor() {
-		super("The receipt was already posted using a different command.");
+		super( "The receipt was already posted using a different command." );
 		this.name = "ReceiptPostingConflictError";
 	}
 }
 
-function normalizeOptionalText(value: string | null | undefined, maximumLength: number) {
-	if (value === undefined || value === null) {
+function normalizeOptionalText( value: string | null | undefined, maximumLength: number ) {
+	if ( value === undefined || value === null ) {
 		return null;
 	}
 
 	const normalized = value.trim();
 
-	if (!normalized) {
+	if ( !normalized ) {
 		return null;
 	}
 
-	if (normalized.length > maximumLength) {
-		throw new ReceiptDraftError("A receipt field exceeds its maximum length.");
+	if ( normalized.length > maximumLength ) {
+		throw new ReceiptDraftError( "A receipt field exceeds its maximum length." );
 	}
 
 	return normalized;
 }
 
-function normalizeTimestamp(value: string, fieldName: string) {
-	const timestamp = new Date(value);
+function normalizeTimestamp( value: string, fieldName: string ) {
+	const timestamp = new Date( value );
 
-	if (Number.isNaN(timestamp.getTime())) {
-		throw new ReceiptDraftError(`${fieldName} must be a valid timestamp.`);
+	if ( Number.isNaN( timestamp.getTime() ) ) {
+		throw new ReceiptDraftError( `${fieldName} must be a valid timestamp.` );
 	}
 
 	return timestamp.toISOString();
@@ -115,7 +115,7 @@ async function findReceipt(
 	);
 	const receipt = result.rows[0];
 
-	if (!receipt) {
+	if ( !receipt ) {
 		throw new ReceiptNotFoundError();
 	}
 
@@ -128,14 +128,14 @@ async function normalizeLines(
 	shopId: string,
 	lines: readonly ReceiptLineInput[],
 ) {
-	if (lines.length === 0) {
-		throw new ReceiptDraftError("A receipt requires at least one line.");
+	if ( lines.length === 0 ) {
+		throw new ReceiptDraftError( "A receipt requires at least one line." );
 	}
 
-	const stockItemIds = lines.map((line) => line.stockItemId);
+	const stockItemIds = lines.map( ( line ) => line.stockItemId );
 
-	if (new Set(stockItemIds).size !== stockItemIds.length) {
-		throw new ReceiptDraftError("A receipt can contain only one line per stock item.");
+	if ( new Set( stockItemIds ).size !== stockItemIds.length ) {
+		throw new ReceiptDraftError( "A receipt can contain only one line per stock item." );
 	}
 
 	const items = await transaction.query<{ id: string; dimension: InventoryDimension }>(
@@ -148,21 +148,21 @@ async function normalizeLines(
 		[organizationId, shopId, stockItemIds],
 	);
 
-	if (items.rows.length !== stockItemIds.length) {
-		throw new ReceiptDraftError("Every receipt item must be active in the authoritative shop.");
+	if ( items.rows.length !== stockItemIds.length ) {
+		throw new ReceiptDraftError( "Every receipt item must be active in the authoritative shop." );
 	}
 
-	const dimensions = new Map(items.rows.map((item) => [item.id, item.dimension]));
+	const dimensions = new Map( items.rows.map( ( item ) => [item.id, item.dimension] ) );
 
-	return lines.map((line) => {
-		const dimension = dimensions.get(line.stockItemId);
+	return lines.map( ( line ) => {
+		const dimension = dimensions.get( line.stockItemId );
 
-		if (!dimension) {
-			throw new ReceiptDraftError("The receipt item dimension is unavailable.");
+		if ( !dimension ) {
+			throw new ReceiptDraftError( "The receipt item dimension is unavailable." );
 		}
 
-		return normalizeReceiptLine(line, dimension);
-	});
+		return normalizeReceiptLine( line, dimension );
+	} );
 }
 
 async function insertLines(
@@ -172,7 +172,7 @@ async function insertLines(
 	receiptId: string,
 	lines: readonly NormalizedReceiptLine[],
 ) {
-	for (const line of lines) {
+	for ( const line of lines ) {
 		await transaction.query(
 			`INSERT INTO stock_receipt_lines (
 				organization_id, shop_id, receipt_id, stock_item_id, dimension,
@@ -196,7 +196,7 @@ async function insertLines(
 	}
 }
 
-async function receiptPostingLines(transaction: ScopedTransaction, receiptId: string) {
+async function receiptPostingLines( transaction: ScopedTransaction, receiptId: string ) {
 	const result = await transaction.query<{
 		stock_item_id: string;
 		normalized_base_quantity: string;
@@ -209,15 +209,15 @@ async function receiptPostingLines(transaction: ScopedTransaction, receiptId: st
 		[receiptId],
 	);
 
-	if (result.rows.length === 0) {
-		throw new ReceiptDraftError("A receipt requires at least one line.");
+	if ( result.rows.length === 0 ) {
+		throw new ReceiptDraftError( "A receipt requires at least one line." );
 	}
 
-	return result.rows.map((line) => ({
+	return result.rows.map( ( line ) => ( {
 		stockItemId: line.stock_item_id,
 		quantityDelta: line.normalized_base_quantity,
 		inventoryValueDelta: line.total_value,
-	}));
+	} ) );
 }
 
 export async function createReceiptDraft(
@@ -225,8 +225,8 @@ export async function createReceiptDraft(
 	actor: ActorAuthorizationContext,
 	input: ReceiptDraftInput,
 ) {
-	assertActorCan(actor, "receiveStock", input.shopId);
-	const lines = await normalizeLines(transaction, actor.organizationId, input.shopId, input.lines);
+	assertActorCan( actor, "receiveStock", input.shopId );
+	const lines = await normalizeLines( transaction, actor.organizationId, input.shopId, input.lines );
 	const receipt = await transaction.query<ReceiptRow>(
 		`INSERT INTO stock_receipts (
 			organization_id, shop_id, supplier, reference, notes, received_at, created_by_user_id
@@ -235,25 +235,25 @@ export async function createReceiptDraft(
 		[
 			actor.organizationId,
 			input.shopId,
-			normalizeOptionalText(input.supplier, 200),
-			normalizeOptionalText(input.reference, 200),
-			normalizeOptionalText(input.notes, 2_000),
-			normalizeTimestamp(input.receivedAt, "receivedAt"),
+			normalizeOptionalText( input.supplier, 200 ),
+			normalizeOptionalText( input.reference, 200 ),
+			normalizeOptionalText( input.notes, 2_000 ),
+			normalizeTimestamp( input.receivedAt, "receivedAt" ),
 			actor.userId,
 		],
 	);
 	const created = receipt.rows[0];
 
-	if (!created) {
-		throw new ReceiptDraftError("The receipt draft could not be created.");
+	if ( !created ) {
+		throw new ReceiptDraftError( "The receipt draft could not be created." );
 	}
 
-	await insertLines(transaction, actor, input.shopId, created.id, lines);
+	await insertLines( transaction, actor, input.shopId, created.id, lines );
 	await transaction.query(
 		`INSERT INTO audit_events (
 			organization_id, actor_user_id, event_type, entity_type, entity_id, metadata
 		 ) VALUES ($1, $2, 'receipt.created', 'stock_receipt', $3, $4::jsonb)`,
-		[actor.organizationId, actor.userId, created.id, JSON.stringify({ shopId: input.shopId })],
+		[actor.organizationId, actor.userId, created.id, JSON.stringify( { shopId: input.shopId } )],
 	);
 
 	return { receipt: created, lines };
@@ -264,7 +264,7 @@ export async function updateReceiptDraft(
 	actor: ActorAuthorizationContext,
 	input: ReceiptDraftInput & Readonly<{ receiptId: string }>,
 ) {
-	assertActorCan(actor, "receiveStock", input.shopId);
+	assertActorCan( actor, "receiveStock", input.shopId );
 	const current = await findReceipt(
 		transaction,
 		actor.organizationId,
@@ -273,11 +273,11 @@ export async function updateReceiptDraft(
 		true,
 	);
 
-	if (current.state !== "draft") {
-		throw new ReceiptDraftError("A posted receipt cannot be edited.");
+	if ( current.state !== "draft" ) {
+		throw new ReceiptDraftError( "A posted receipt cannot be edited." );
 	}
 
-	const lines = await normalizeLines(transaction, actor.organizationId, input.shopId, input.lines);
+	const lines = await normalizeLines( transaction, actor.organizationId, input.shopId, input.lines );
 	await transaction.query(
 		`UPDATE stock_receipts SET
 			supplier = $4, reference = $5, notes = $6, received_at = $7, updated_at = now()
@@ -286,16 +286,16 @@ export async function updateReceiptDraft(
 			actor.organizationId,
 			input.shopId,
 			input.receiptId,
-			normalizeOptionalText(input.supplier, 200),
-			normalizeOptionalText(input.reference, 200),
-			normalizeOptionalText(input.notes, 2_000),
-			normalizeTimestamp(input.receivedAt, "receivedAt"),
+			normalizeOptionalText( input.supplier, 200 ),
+			normalizeOptionalText( input.reference, 200 ),
+			normalizeOptionalText( input.notes, 2_000 ),
+			normalizeTimestamp( input.receivedAt, "receivedAt" ),
 		],
 	);
-	await transaction.query("DELETE FROM stock_receipt_lines WHERE receipt_id = $1", [
+	await transaction.query( "DELETE FROM stock_receipt_lines WHERE receipt_id = $1", [
 		input.receiptId,
-	]);
-	await insertLines(transaction, actor, input.shopId, input.receiptId, lines);
+	] );
+	await insertLines( transaction, actor, input.shopId, input.receiptId, lines );
 
 	return { receiptId: input.receiptId, lines };
 }
@@ -306,14 +306,14 @@ export async function deleteReceiptDraft(
 	shopId: string,
 	receiptId: string,
 ) {
-	assertActorCan(actor, "receiveStock", shopId);
-	const current = await findReceipt(transaction, actor.organizationId, shopId, receiptId, true);
+	assertActorCan( actor, "receiveStock", shopId );
+	const current = await findReceipt( transaction, actor.organizationId, shopId, receiptId, true );
 
-	if (current.state !== "draft") {
-		throw new ReceiptDraftError("A posted receipt cannot be deleted.");
+	if ( current.state !== "draft" ) {
+		throw new ReceiptDraftError( "A posted receipt cannot be deleted." );
 	}
 
-	await transaction.query("DELETE FROM stock_receipts WHERE id = $1", [receiptId]);
+	await transaction.query( "DELETE FROM stock_receipts WHERE id = $1", [receiptId] );
 }
 
 export async function postReceipt(
@@ -321,7 +321,7 @@ export async function postReceipt(
 	actor: ActorAuthorizationContext,
 	input: PostReceiptInput,
 ): Promise<{ receiptId: string; posting: InventoryPostingResult }> {
-	assertActorCan(actor, "receiveStock", input.shopId);
+	assertActorCan( actor, "receiveStock", input.shopId );
 	const receipt = await findReceipt(
 		transaction,
 		actor.organizationId,
@@ -332,14 +332,14 @@ export async function postReceipt(
 
 	if (
 		receipt.state === "posted" &&
-		(receipt.posting_command_id !== input.commandId ||
-			receipt.posting_idempotency_key !== input.idempotencyKey)
+		( receipt.posting_command_id !== input.commandId ||
+			receipt.posting_idempotency_key !== input.idempotencyKey )
 	) {
 		throw new ReceiptPostingConflictError();
 	}
 
-	const lines = await receiptPostingLines(transaction, receipt.id);
-	const posting = await postInventory(transaction, actor, {
+	const lines = await receiptPostingLines( transaction, receipt.id );
+	const posting = await postInventory( transaction, actor, {
 		commandId: input.commandId,
 		idempotencyKey: input.idempotencyKey,
 		shopId: input.shopId,
@@ -347,13 +347,13 @@ export async function postReceipt(
 		sourceId: receipt.id,
 		effectiveAt: receipt.received_at.toISOString(),
 		lines,
-	});
+	} );
 
-	if (receipt.state === "posted") {
+	if ( receipt.state === "posted" ) {
 		return { receiptId: receipt.id, posting };
 	}
 
-	const postedAt = normalizeTimestamp(input.postedAt ?? new Date().toISOString(), "postedAt");
+	const postedAt = normalizeTimestamp( input.postedAt ?? new Date().toISOString(), "postedAt" );
 	await transaction.query(
 		`UPDATE stock_receipts SET
 			state = 'posted',
@@ -383,7 +383,7 @@ export async function postReceipt(
 			actor.organizationId,
 			actor.userId,
 			receipt.id,
-			JSON.stringify({ shopId: input.shopId, transactionId: posting.transactionId }),
+			JSON.stringify( { shopId: input.shopId, transactionId: posting.transactionId } ),
 		],
 	);
 
@@ -396,8 +396,8 @@ export async function getReceipt(
 	shopId: string,
 	receiptId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
-	const receipt = await findReceipt(transaction, actor.organizationId, shopId, receiptId);
+	assertActorCan( actor, "viewInventory", shopId );
+	const receipt = await findReceipt( transaction, actor.organizationId, shopId, receiptId );
 	const lines = await transaction.query(
 		"SELECT * FROM stock_receipt_lines WHERE receipt_id = $1 ORDER BY created_at, id",
 		[receiptId],

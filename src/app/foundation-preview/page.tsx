@@ -31,79 +31,79 @@ const fixtureLines = [
 ];
 
 export default async function FoundationPreviewPage() {
-	const t = await getTranslations("preview");
-	const columns = t.raw("columns") as readonly string[];
+	const t = await getTranslations( "preview" );
+	const columns = t.raw( "columns" ) as readonly string[];
 
 	return (
 		<div className="page-stack" data-acceptance-fixture="true">
 			<PageHeader
-				eyebrow={t("eyebrow")}
-				title={t("title")}
-				description={t("description")}
-				shopContext={t("shopContext")}
+				eyebrow={t( "eyebrow" )}
+				title={t( "title" )}
+				description={t( "description" )}
+				shopContext={t( "shopContext" )}
 				actions={
 					<AccessibleDialog
-						triggerLabel={t("dialogAction")}
-						title={t("dialogTitle")}
-						description={t("dialogDescription")}
-						closeLabel={t("dialogClose")}
+						triggerLabel={t( "dialogAction" )}
+						title={t( "dialogTitle" )}
+						description={t( "dialogDescription" )}
+						closeLabel={t( "dialogClose" )}
 					/>
 				}
 			/>
-			<Notice title={t("fixtureLabel")}>{t("description")}</Notice>
+			<Notice title={t( "fixtureLabel" )}>{t( "description" )}</Notice>
 			<ShopSwitcher
-				label={t("switcherLabel")}
+				label={t( "switcherLabel" )}
 				currentShopId={fixtureShopId}
 				shops={[
-					{ id: fixtureShopId, name: t("shopOne"), href: "/foundation-preview" },
+					{ id: fixtureShopId, name: t( "shopOne" ), href: "/foundation-preview" },
 					{
 						id: "22222222-2222-4222-8222-222222222222",
-						name: t("shopTwo"),
+						name: t( "shopTwo" ),
 						href: "/foundation-preview",
 					},
 				]}
 			/>
-			<Surface title={t("recordsTitle")} description={t("recordsDescription")}>
+			<Surface title={t( "recordsTitle" )} description={t( "recordsDescription" )}>
 				<ResponsiveRecords
-					caption={t("recordsCaption")}
+					caption={t( "recordsCaption" )}
 					columns={columns}
 					rows={[
 						{
 							id: "creamer",
 							values: [
-								t("itemCreamer"),
-								t("creamerOnHand"),
-								t("statusLow"),
-								t("unitCost", { cost: formatMoney("0.006", 3) }),
+								t( "itemCreamer" ),
+								t( "creamerOnHand" ),
+								t( "statusLow" ),
+								t( "unitCost", { cost: formatMoney( "0.006", 3 ) } ),
 							],
 						},
 						{
 							id: "sugar",
 							values: [
-								t("itemSugar"),
-								t("sugarOnHand"),
-								t("statusOk"),
-								t("unitCost", { cost: formatMoney("0.006", 3) }),
+								t( "itemSugar" ),
+								t( "sugarOnHand" ),
+								t( "statusOk" ),
+								t( "unitCost", { cost: formatMoney( "0.006", 3 ) } ),
 							],
 						},
 						{
 							id: "tea",
 							values: [
-								t("itemTea"),
-								t("teaOnHand"),
-								t("statusOk"),
-								t("unitCost", { cost: formatMoney("0.026", 3) }),
+								t( "itemTea" ),
+								t( "teaOnHand" ),
+								t( "statusOk" ),
+								t( "unitCost", { cost: formatMoney( "0.026", 3 ) } ),
 							],
 						},
 					]}
 				/>
 			</Surface>
 			<ScratchCalculator
-				fixtureLabel={t("fixtureLabel")}
+				fixtureLabel={t( "fixtureLabel" )}
 				items={[
-					{ id: "creamer", name: t("itemCreamer"), dimension: "mass", averageUnitCost: "0.006" },
-					{ id: "sugar", name: t("itemSugar"), dimension: "mass", averageUnitCost: "0.006" },
-					{ id: "tea", name: t("itemTea"), dimension: "mass", averageUnitCost: "0.026" },
+					{ id: "creamer", name: t( "itemCreamer" ), dimension: "mass", averageUnitCost: "0.006" },
+					{ id: "sugar", name: t( "itemSugar" ), dimension: "mass", averageUnitCost: "0.006" },
+					{ id: "tea", name: t( "itemTea" ), dimension: "mass", averageUnitCost: "0.026" },
 				]}
 				initialLines={fixtureLines}
 			/>

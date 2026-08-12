@@ -4,13 +4,13 @@ import { TranslatedBoundaryPage } from "@/components/translated-boundary-page";
 
 type MovementsPageProperties = Readonly<{ params: Promise<{ shopId: string }> }>;
 
-export default async function MovementsPage({ params }: MovementsPageProperties) {
+export default async function MovementsPage( { params }: MovementsPageProperties ) {
 	const shopId = z
 		.string()
 		.uuid()
-		.safeParse((await params).shopId);
+		.safeParse( ( await params ).shopId );
 
-	if (!shopId.success) {
+	if ( !shopId.success ) {
 		notFound();
 	}
 

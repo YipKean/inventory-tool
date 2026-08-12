@@ -6,17 +6,17 @@ export function deriveStockStatus(
 	quantity: DecimalString,
 	lowStockThreshold: DecimalString | null,
 ): StockStatus {
-	const current = new ExactDecimal(quantity);
+	const current = new ExactDecimal( quantity );
 
-	if (current.isNegative()) {
+	if ( current.isNegative() ) {
 		return "negative";
 	}
 
-	if (current.isZero()) {
+	if ( current.isZero() ) {
 		return "out";
 	}
 
-	if (lowStockThreshold !== null && current.lte(new ExactDecimal(lowStockThreshold))) {
+	if ( lowStockThreshold !== null && current.lte( new ExactDecimal( lowStockThreshold ) ) ) {
 		return "low";
 	}
 

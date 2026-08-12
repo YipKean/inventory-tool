@@ -5,8 +5,8 @@ import { ShopSwitcher } from "@/components/app-shell";
 import { ResponsiveRecords } from "@/components/page-layout";
 import { renderWithMessages } from "@/test/render";
 
-describe("Foundation UI primitives", () => {
-	it("shows a shop switcher only when multiple shops are assigned", () => {
+describe( "Foundation UI primitives", () => {
+	it( "shows a shop switcher only when multiple shops are assigned", () => {
 		const { rerender } = renderWithMessages(
 			<ShopSwitcher
 				label="Choose shop"
@@ -14,13 +14,13 @@ describe("Foundation UI primitives", () => {
 				shops={[{ id: "one", name: "One", href: "/shops/one" }]}
 			/>,
 		);
-		expect(screen.queryByRole("combobox", { name: "Choose shop" })).not.toBeInTheDocument();
+		expect( screen.queryByRole( "combobox", { name: "Choose shop" } ) ).not.toBeInTheDocument();
 
-		rerender(<ShopSwitcherFixture />);
-		expect(screen.getByRole("combobox", { name: "Choose shop" })).toBeInTheDocument();
-	});
+		rerender( <ShopSwitcherFixture /> );
+		expect( screen.getByRole( "combobox", { name: "Choose shop" } ) ).toBeInTheDocument();
+	} );
 
-	it("renders equivalent table and narrow-card record alternatives", () => {
+	it( "renders equivalent table and narrow-card record alternatives", () => {
 		renderWithMessages(
 			<ResponsiveRecords
 				caption="Stock records"
@@ -29,12 +29,12 @@ describe("Foundation UI primitives", () => {
 			/>,
 		);
 
-		expect(screen.getByRole("table", { name: "Stock records" })).toBeInTheDocument();
-		expect(screen.getByLabelText("Stock records")).toHaveClass("card-view");
-		expect(screen.getAllByText("Tea")).toHaveLength(2);
-	});
+		expect( screen.getByRole( "table", { name: "Stock records" } ) ).toBeInTheDocument();
+		expect( screen.getByLabelText( "Stock records" ) ).toHaveClass( "card-view" );
+		expect( screen.getAllByText( "Tea" ) ).toHaveLength( 2 );
+	} );
 
-	it("focuses, closes, and restores focus for the accessible dialog", () => {
+	it( "focuses, closes, and restores focus for the accessible dialog", () => {
 		renderWithMessages(
 			<AccessibleDialog
 				triggerLabel="Open note"
@@ -43,16 +43,16 @@ describe("Foundation UI primitives", () => {
 				closeLabel="Close note"
 			/>,
 		);
-		const trigger = screen.getByRole("button", { name: "Open note" });
-		expect(trigger).not.toHaveFocus();
-		fireEvent.click(trigger);
-		const dialog = screen.getByRole("dialog");
-		expect(dialog).toHaveFocus();
-		fireEvent.keyDown(dialog, { key: "Escape" });
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-		expect(trigger).toHaveFocus();
-	});
-});
+		const trigger = screen.getByRole( "button", { name: "Open note" } );
+		expect( trigger ).not.toHaveFocus();
+		fireEvent.click( trigger );
+		const dialog = screen.getByRole( "dialog" );
+		expect( dialog ).toHaveFocus();
+		fireEvent.keyDown( dialog, { key: "Escape" } );
+		expect( screen.queryByRole( "dialog" ) ).not.toBeInTheDocument();
+		expect( trigger ).toHaveFocus();
+	} );
+} );
 
 function ShopSwitcherFixture() {
 	return (

@@ -54,8 +54,8 @@ type StockItemRow = {
 export class CatalogValidationError extends Error {
 	readonly code = "catalog_validation_error";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "CatalogValidationError";
 	}
 }
@@ -64,34 +64,34 @@ export class StockItemNotFoundError extends Error {
 	readonly code = "stock_item_not_found";
 
 	constructor() {
-		super("The stock item was not found in the authoritative shop context.");
+		super( "The stock item was not found in the authoritative shop context." );
 		this.name = "StockItemNotFoundError";
 	}
 }
 
-function normalizeRequiredText(value: string, fieldName: string) {
+function normalizeRequiredText( value: string, fieldName: string ) {
 	const normalized = value.trim();
 
-	if (!normalized || normalized.length > 200) {
-		throw new CatalogValidationError(`${fieldName} is invalid.`);
+	if ( !normalized || normalized.length > 200 ) {
+		throw new CatalogValidationError( `${fieldName} is invalid.` );
 	}
 
 	return normalized;
 }
 
-function normalizeOptionalText(value: string | null | undefined, maximumLength: number) {
-	if (value === null || value === undefined) {
+function normalizeOptionalText( value: string | null | undefined, maximumLength: number ) {
+	if ( value === null || value === undefined ) {
 		return null;
 	}
 
 	const normalized = value.trim();
 
-	if (!normalized) {
+	if ( !normalized ) {
 		return null;
 	}
 
-	if (normalized.length > maximumLength) {
-		throw new CatalogValidationError("A catalog field exceeds its maximum length.");
+	if ( normalized.length > maximumLength ) {
+		throw new CatalogValidationError( "A catalog field exceeds its maximum length." );
 	}
 
 	return normalized;
@@ -101,11 +101,11 @@ function normalizeThreshold(
 	threshold: ThresholdInput | null | undefined,
 	dimension: InventoryDimension,
 ) {
-	if (!threshold) {
+	if ( !threshold ) {
 		return null;
 	}
 
-	return convertToBase(threshold.quantity, threshold.unitCode, dimension, { allowZero: true });
+	return convertToBase( threshold.quantity, threshold.unitCode, dimension, { allowZero: true } );
 }
 
 async function findStockItem(
@@ -133,7 +133,7 @@ async function findStockItem(
 		[organizationId, shopId, stockItemId],
 	);
 
-	if (!result.rows[0]) {
+	if ( !result.rows[0] ) {
 		throw new StockItemNotFoundError();
 	}
 
@@ -146,9 +146,9 @@ function lockStockItem(
 	shopId: string,
 	stockItemId: string,
 ) {
-	return transaction.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+	return transaction.query( "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
 		`inventory:${organizationId}:${shopId}:${stockItemId}`,
-	]);
+	] );
 }
 
 export async function createStockItem(
@@ -156,22 +156,22 @@ export async function createStockItem(
 	actor: ActorAuthorizationContext,
 	input: CreateStockItemInput,
 ) {
-	assertActorCan(actor, "manageCatalog", input.shopId);
+	assertActorCan( actor, "manageCatalog", input.shopId );
 	const shop = await transaction.query<{ id: string }>(
 		"SELECT id FROM shops WHERE organization_id = $1 AND id = $2 AND archived_at IS NULL",
 		[actor.organizationId, input.shopId],
 	);
 
-	if (!shop.rows[0]) {
-		throw new CatalogValidationError("The authoritative shop is unavailable.");
+	if ( !shop.rows[0] ) {
+		throw new CatalogValidationError( "The authoritative shop is unavailable." );
 	}
 
-	const name = normalizeRequiredText(input.name, "name");
-	const sku = normalizeOptionalText(input.sku, 100);
-	const description = normalizeOptionalText(input.description, 2_000);
-	const preferredUnit = assertUnitDimension(input.preferredDisplayUnitCode, input.dimension);
-	const baseUnitCode = canonicalUnitFor(input.dimension);
-	const lowStockThreshold = normalizeThreshold(input.lowStockThreshold, input.dimension);
+	const name = normalizeRequiredText( input.name, "name" );
+	const sku = normalizeOptionalText( input.sku, 100 );
+	const description = normalizeOptionalText( input.description, 2_000 );
+	const preferredUnit = assertUnitDimension( input.preferredDisplayUnitCode, input.dimension );
+	const baseUnitCode = canonicalUnitFor( input.dimension );
+	const lowStockThreshold = normalizeThreshold( input.lowStockThreshold, input.dimension );
 	const family = await transaction.query<{ id: string }>(
 		`INSERT INTO stock_item_families (
 			organization_id, dimension, base_unit_code, created_by_user_id
@@ -181,8 +181,8 @@ export async function createStockItem(
 	);
 	const familyId = family.rows[0]?.id;
 
-	if (!familyId) {
-		throw new CatalogValidationError("The stock-item family could not be created.");
+	if ( !familyId ) {
+		throw new CatalogValidationError( "The stock-item family could not be created." );
 	}
 
 	const item = await transaction.query<StockItemRow>(
@@ -216,8 +216,8 @@ export async function createStockItem(
 	);
 	const stockItem = item.rows[0];
 
-	if (!stockItem) {
-		throw new CatalogValidationError("The stock item could not be created.");
+	if ( !stockItem ) {
+		throw new CatalogValidationError( "The stock item could not be created." );
 	}
 
 	await transaction.query(
@@ -228,7 +228,7 @@ export async function createStockItem(
 			actor.organizationId,
 			actor.userId,
 			stockItem.id,
-			JSON.stringify({ shopId: input.shopId, familyId, dimension: input.dimension }),
+			JSON.stringify( { shopId: input.shopId, familyId, dimension: input.dimension } ),
 		],
 	);
 
@@ -240,28 +240,28 @@ export async function updateStockItem(
 	actor: ActorAuthorizationContext,
 	input: UpdateStockItemInput,
 ) {
-	assertActorCan(actor, "manageCatalog", input.shopId);
-	await lockStockItem(transaction, actor.organizationId, input.shopId, input.stockItemId);
+	assertActorCan( actor, "manageCatalog", input.shopId );
+	await lockStockItem( transaction, actor.organizationId, input.shopId, input.stockItemId );
 	const current = await findStockItem(
 		transaction,
 		actor.organizationId,
 		input.shopId,
 		input.stockItemId,
 	);
-	const name = input.name === undefined ? current.name : normalizeRequiredText(input.name, "name");
-	const sku = input.sku === undefined ? current.sku : normalizeOptionalText(input.sku, 100);
+	const name = input.name === undefined ? current.name : normalizeRequiredText( input.name, "name" );
+	const sku = input.sku === undefined ? current.sku : normalizeOptionalText( input.sku, 100 );
 	const description =
 		input.description === undefined
 			? current.description
-			: normalizeOptionalText(input.description, 2_000);
+			: normalizeOptionalText( input.description, 2_000 );
 	const preferredDisplayUnitCode =
 		input.preferredDisplayUnitCode === undefined
 			? current.preferred_display_unit_code
-			: assertUnitDimension(input.preferredDisplayUnitCode, current.dimension).code;
+			: assertUnitDimension( input.preferredDisplayUnitCode, current.dimension ).code;
 	const lowStockThreshold =
 		input.lowStockThreshold === undefined
 			? current.low_stock_threshold
-			: normalizeThreshold(input.lowStockThreshold, current.dimension);
+			: normalizeThreshold( input.lowStockThreshold, current.dimension );
 	const result = await transaction.query<StockItemRow>(
 		`UPDATE stock_items
 		 SET
@@ -293,7 +293,7 @@ export async function updateStockItem(
 			actor.organizationId,
 			actor.userId,
 			input.stockItemId,
-			JSON.stringify({ shopId: input.shopId }),
+			JSON.stringify( { shopId: input.shopId } ),
 		],
 	);
 
@@ -307,9 +307,9 @@ export async function archiveStockItem(
 	stockItemId: string,
 	now = new Date(),
 ) {
-	assertActorCan(actor, "archiveStockItem", shopId);
-	await lockStockItem(transaction, actor.organizationId, shopId, stockItemId);
-	await findStockItem(transaction, actor.organizationId, shopId, stockItemId);
+	assertActorCan( actor, "archiveStockItem", shopId );
+	await lockStockItem( transaction, actor.organizationId, shopId, stockItemId );
+	await findStockItem( transaction, actor.organizationId, shopId, stockItemId );
 	const result = await transaction.query<StockItemRow>(
 		`UPDATE stock_items
 		 SET archived_at = $4, updated_at = $4
@@ -322,7 +322,7 @@ export async function archiveStockItem(
 		`INSERT INTO audit_events (
 			organization_id, actor_user_id, event_type, entity_type, entity_id, metadata
 		 ) VALUES ($1, $2, 'stock_item.archived', 'stock_item', $3, $4::jsonb)`,
-		[actor.organizationId, actor.userId, stockItemId, JSON.stringify({ shopId })],
+		[actor.organizationId, actor.userId, stockItemId, JSON.stringify( { shopId } )],
 	);
 
 	return result.rows[0];
@@ -333,7 +333,7 @@ export function listStockItems(
 	actor: ActorAuthorizationContext,
 	shopId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
+	assertActorCan( actor, "viewInventory", shopId );
 
 	return transaction.query<
 		StockItemRow & {
@@ -363,8 +363,8 @@ export async function getStockItemDetail(
 	shopId: string,
 	stockItemId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
-	const item = await findStockItem(transaction, actor.organizationId, shopId, stockItemId);
+	assertActorCan( actor, "viewInventory", shopId );
+	const item = await findStockItem( transaction, actor.organizationId, shopId, stockItemId );
 	const balance = await transaction.query<{
 		quantity: string;
 		inventory_value: string | null;

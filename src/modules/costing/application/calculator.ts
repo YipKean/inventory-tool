@@ -18,12 +18,12 @@ export async function calculateScratchCostForShop(
 	shopId: string,
 	lines: readonly CostLineInput[],
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
-	assertActorCan(actor, "useCosting", shopId);
-	const stockItemIds = [...new Set(lines.map((line) => line.stockItemId))];
+	assertActorCan( actor, "viewInventory", shopId );
+	assertActorCan( actor, "useCosting", shopId );
+	const stockItemIds = [...new Set( lines.map( ( line ) => line.stockItemId ) )];
 
-	if (stockItemIds.length === 0) {
-		return calculateScratchCost(lines, []);
+	if ( stockItemIds.length === 0 ) {
+		return calculateScratchCost( lines, [] );
 	}
 
 	const items = await transaction.query<CostingItemRow>(
@@ -45,10 +45,10 @@ export async function calculateScratchCostForShop(
 
 	return calculateScratchCost(
 		lines,
-		items.rows.map((item) => ({
+		items.rows.map( ( item ) => ( {
 			stockItemId: item.stock_item_id,
 			dimension: item.dimension,
 			averageUnitCost: item.average_unit_cost,
-		})),
+		} ) ),
 	);
 }

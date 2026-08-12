@@ -20,8 +20,8 @@ export type ActorAuthorizationContext = Readonly<{
 	assignedShopIds: readonly string[];
 }>;
 
-const organizationPermissions = new Set<Permission>(["manageShops", "manageUsers"]);
-const shopPermissions = new Set<Permission>([
+const organizationPermissions = new Set<Permission>( ["manageShops", "manageUsers"] );
+const shopPermissions = new Set<Permission>( [
 	"manageCatalog",
 	"receiveStock",
 	"cloneStockItem",
@@ -30,11 +30,11 @@ const shopPermissions = new Set<Permission>([
 	"finalizeStocktake",
 	"viewInventory",
 	"useCosting",
-]);
+] );
 
 export const rolePermissions: Readonly<Record<AppRole, ReadonlySet<Permission>>> = {
-	owner: new Set([...organizationPermissions, ...shopPermissions]),
-	manager: new Set([
+	owner: new Set( [...organizationPermissions, ...shopPermissions] ),
+	manager: new Set( [
 		"manageCatalog",
 		"receiveStock",
 		"cloneStockItem",
@@ -43,8 +43,8 @@ export const rolePermissions: Readonly<Record<AppRole, ReadonlySet<Permission>>>
 		"finalizeStocktake",
 		"viewInventory",
 		"useCosting",
-	]),
-	staff: new Set(["receiveStock", "enterStocktakeCount", "viewInventory", "useCosting"]),
+	] ),
+	staff: new Set( ["receiveStock", "enterStocktakeCount", "viewInventory", "useCosting"] ),
 };
 
 export function actorCan(
@@ -52,30 +52,30 @@ export function actorCan(
 	permission: Permission,
 	shopId?: string,
 ) {
-	if (!rolePermissions[actor.role].has(permission)) {
+	if ( !rolePermissions[actor.role].has( permission ) ) {
 		return false;
 	}
 
-	if (organizationPermissions.has(permission)) {
+	if ( organizationPermissions.has( permission ) ) {
 		return actor.role === "owner";
 	}
 
-	if (!shopId) {
+	if ( !shopId ) {
 		return false;
 	}
 
-	if (actor.role === "owner") {
+	if ( actor.role === "owner" ) {
 		return true;
 	}
 
-	return actor.assignedShopIds.includes(shopId);
+	return actor.assignedShopIds.includes( shopId );
 }
 
 export class PermissionDeniedError extends Error {
 	readonly code = "permission_denied";
 
 	constructor() {
-		super("The actor does not have permission for this operation.");
+		super( "The actor does not have permission for this operation." );
 		this.name = "PermissionDeniedError";
 	}
 }
@@ -85,7 +85,7 @@ export function assertActorCan(
 	permission: Permission,
 	shopId?: string,
 ) {
-	if (!actorCan(actor, permission, shopId)) {
+	if ( !actorCan( actor, permission, shopId ) ) {
 		throw new PermissionDeniedError();
 	}
 }

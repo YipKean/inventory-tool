@@ -8,5 +8,5 @@ export interface IdentityProvider {
 }
 
 export interface SessionVerifier {
-	verify(request: Request): Promise<ExternalPrincipal | null>;
+	verify( request: Request ): Promise<ExternalPrincipal | null>;
 }

@@ -84,6 +84,13 @@ Every application query and mutation must derive authorization from application-
 
 Each gate is inspected and verified before dependent work begins. Live Neon Auth, Neon database, and Cloudflare smoke tests require user-provided credentials and remain separate production-readiness checks.
 
+## Delivery workflow
+
+- Deliver one product module at a time and stop for review before starting the next module.
+- Keep each module reviewable as one vertical slice: domain rules, persistence, application services, tests, and only the UI needed to exercise it.
+- Defer polished UI work until the module's behavior and terminology have been approved through the simple testing surface.
+- Keep shared schema or platform changes scoped to the module that requires them.
+
 ## Implemented foundation status
 
 - Gate 1 establishes the project/runtime scaffold and local delivery tooling.

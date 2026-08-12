@@ -9,7 +9,7 @@ const themeOrder = ["dark", "light", "system"] as const;
 const subscribeToHydration = () => () => undefined;
 
 export function ThemeToggle() {
-	const t = useTranslations("theme");
+	const t = useTranslations( "theme" );
 	const mounted = useSyncExternalStore(
 		subscribeToHydration,
 		() => true,
@@ -17,10 +17,10 @@ export function ThemeToggle() {
 	);
 	const { theme = "dark", setTheme } = useTheme();
 
-	const currentTheme = themeOrder.includes(theme as (typeof themeOrder)[number]) ? theme : "dark";
-	const currentIndex = themeOrder.indexOf(currentTheme as (typeof themeOrder)[number]);
-	const nextTheme = themeOrder[(currentIndex + 1) % themeOrder.length];
-	const label = mounted ? t("switchLabel", { currentTheme, nextTheme }) : t("changeTheme");
+	const currentTheme = themeOrder.includes( theme as ( typeof themeOrder )[number] ) ? theme : "dark";
+	const currentIndex = themeOrder.indexOf( currentTheme as ( typeof themeOrder )[number] );
+	const nextTheme = themeOrder[( currentIndex + 1 ) % themeOrder.length];
+	const label = mounted ? t( "switchLabel", { currentTheme, nextTheme } ) : t( "changeTheme" );
 
 	return (
 		<button
@@ -28,7 +28,7 @@ export function ThemeToggle() {
 			type="button"
 			aria-label={label}
 			title={label}
-			onClick={() => setTheme(nextTheme)}
+			onClick={() => setTheme( nextTheme )}
 		>
 			{!mounted || currentTheme === "system" ? (
 				<Monitor size={18} aria-hidden="true" />

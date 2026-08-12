@@ -24,17 +24,17 @@ type Seed = {
 const migrationDatabaseUrl = process.env.MIGRATION_DATABASE_URL;
 const runtimeDatabaseUrl = process.env.RUNTIME_DATABASE_URL;
 
-if (!migrationDatabaseUrl || !runtimeDatabaseUrl) {
-	throw new Error("MIGRATION_DATABASE_URL and RUNTIME_DATABASE_URL are required.");
+if ( !migrationDatabaseUrl || !runtimeDatabaseUrl ) {
+	throw new Error( "MIGRATION_DATABASE_URL and RUNTIME_DATABASE_URL are required." );
 }
 
-const migrationPool = new Pool({ connectionString: migrationDatabaseUrl, max: 2 });
-const runtimeDatabase = createLocalDatabase(runtimeDatabaseUrl);
-const singleConnectionRuntime = createLocalDatabase(runtimeDatabaseUrl, { maxConnections: 1 });
-const directRuntimePool = new Pool({ connectionString: runtimeDatabaseUrl, max: 2 });
+const migrationPool = new Pool( { connectionString: migrationDatabaseUrl, max: 2 } );
+const runtimeDatabase = createLocalDatabase( runtimeDatabaseUrl );
+const singleConnectionRuntime = createLocalDatabase( runtimeDatabaseUrl, { maxConnections: 1 } );
+const directRuntimePool = new Pool( { connectionString: runtimeDatabaseUrl, max: 2 } );
 let seed: Seed;
 
-async function insertUser(subject: string, email: string) {
+async function insertUser( subject: string, email: string ) {
 	const result = await migrationPool.query<{ id: string }>(
 		"INSERT INTO app_users (external_subject, email) VALUES ($1, $2) RETURNING id",
 		[subject, email],
@@ -43,7 +43,7 @@ async function insertUser(subject: string, email: string) {
 	return result.rows[0].id;
 }
 
-async function insertMembership(organizationId: string, userId: string, role: string) {
+async function insertMembership( organizationId: string, userId: string, role: string ) {
 	const result = await migrationPool.query<{ id: string }>(
 		"INSERT INTO memberships (organization_id, user_id, role) VALUES ($1, $2, $3) RETURNING id",
 		[organizationId, userId, role],
@@ -68,7 +68,7 @@ async function insertInvitation(
 	);
 	const invitationId = result.rows[0].id;
 
-	if (shopId) {
+	if ( shopId ) {
 		await migrationPool.query(
 			`INSERT INTO invitation_shop_assignments (organization_id, invitation_id, shop_id)
 			 VALUES ($1, $2, $3)`,
@@ -79,7 +79,7 @@ async function insertInvitation(
 	return { invitationId, rawToken, tokenHash };
 }
 
-async function readFailedAcceptanceState(invitationId: string, externalSubject: string) {
+async function readFailedAcceptanceState( invitationId: string, externalSubject: string ) {
 	const result = await migrationPool.query<{
 		accepted_at: Date | null;
 		accepted_by_user_id: string | null;
@@ -128,19 +128,19 @@ async function expectActorSqlDenied(
 	parameters: readonly unknown[],
 ) {
 	await expect(
-		runtimeDatabase.runAsActor({ principal, organizationId }, ({ transaction }) =>
-			transaction.query(sql, parameters),
+		runtimeDatabase.runAsActor( { principal, organizationId }, ( { transaction } ) =>
+			transaction.query( sql, parameters ),
 		),
-	).rejects.toMatchObject({ code: "42501" });
+	).rejects.toMatchObject( { code: "42501" } );
 }
 
-beforeAll(async () => {
+beforeAll( async () => {
 	const suffix = randomUUID();
 	const organizations = await migrationPool.query<{ id: string }>(
 		"INSERT INTO organizations (name) VALUES ($1), ($2) RETURNING id",
 		[`RLS One ${suffix}`, `RLS Two ${suffix}`],
 	);
-	const [organizationOneId, organizationTwoId] = organizations.rows.map((row) => row.id);
+	const [organizationOneId, organizationTwoId] = organizations.rows.map( ( row ) => row.id );
 	const shops = await migrationPool.query<{ id: string; organization_id: string }>(
 		`INSERT INTO shops (organization_id, name)
 		 VALUES ($1, 'One A'), ($1, 'One B'), ($2, 'Two A')
@@ -148,12 +148,12 @@ beforeAll(async () => {
 		[organizationOneId, organizationTwoId],
 	);
 	const organizationOneShops = shops.rows.filter(
-		(shop) => shop.organization_id === organizationOneId,
+		( shop ) => shop.organization_id === organizationOneId,
 	);
-	const organizationTwoShop = shops.rows.find((shop) => shop.organization_id === organizationTwoId);
+	const organizationTwoShop = shops.rows.find( ( shop ) => shop.organization_id === organizationTwoId );
 
-	if (!organizationOneId || !organizationTwoId || !organizationTwoShop) {
-		throw new Error("The integration fixture could not create organizations and shops.");
+	if ( !organizationOneId || !organizationTwoId || !organizationTwoShop ) {
+		throw new Error( "The integration fixture could not create organizations and shops." );
 	}
 
 	const owner = { subject: `owner-${suffix}`, email: `owner-${suffix}@example.com` };
@@ -161,16 +161,16 @@ beforeAll(async () => {
 	const manager = { subject: `manager-${suffix}`, email: `manager-${suffix}@example.com` };
 	const staff = { subject: `staff-${suffix}`, email: `staff-${suffix}@example.com` };
 	const mutable = { subject: `mutable-${suffix}`, email: `mutable-${suffix}@example.com` };
-	const ownerUserId = await insertUser(owner.subject, owner.email);
-	const ownerTwoUserId = await insertUser(ownerTwo.subject, ownerTwo.email);
-	const managerUserId = await insertUser(manager.subject, manager.email);
-	const staffUserId = await insertUser(staff.subject, staff.email);
-	const mutableUserId = await insertUser(mutable.subject, mutable.email);
-	await insertMembership(organizationOneId, ownerUserId, "owner");
-	await insertMembership(organizationTwoId, ownerTwoUserId, "owner");
-	const managerMembershipId = await insertMembership(organizationOneId, managerUserId, "manager");
-	const staffMembershipId = await insertMembership(organizationOneId, staffUserId, "staff");
-	const mutableMembershipId = await insertMembership(organizationOneId, mutableUserId, "staff");
+	const ownerUserId = await insertUser( owner.subject, owner.email );
+	const ownerTwoUserId = await insertUser( ownerTwo.subject, ownerTwo.email );
+	const managerUserId = await insertUser( manager.subject, manager.email );
+	const staffUserId = await insertUser( staff.subject, staff.email );
+	const mutableUserId = await insertUser( mutable.subject, mutable.email );
+	await insertMembership( organizationOneId, ownerUserId, "owner" );
+	await insertMembership( organizationTwoId, ownerTwoUserId, "owner" );
+	const managerMembershipId = await insertMembership( organizationOneId, managerUserId, "manager" );
+	const staffMembershipId = await insertMembership( organizationOneId, staffUserId, "staff" );
+	const mutableMembershipId = await insertMembership( organizationOneId, mutableUserId, "staff" );
 	await migrationPool.query(
 		`INSERT INTO shop_assignments (organization_id, membership_id, shop_id)
 		 VALUES ($1, $2, $3), ($1, $4, $5)`,
@@ -203,17 +203,17 @@ beforeAll(async () => {
 		managerMembershipId,
 		mutableMembershipId,
 	};
-});
+} );
 
-afterAll(async () => {
+afterAll( async () => {
 	await runtimeDatabase.close();
 	await singleConnectionRuntime.close();
 	await directRuntimePool.end();
 	await migrationPool.end();
-});
+} );
 
-describe("runtime-role RLS", () => {
-	it("keeps the runtime role non-superuser, non-bypass, and noinherit", async () => {
+describe( "runtime-role RLS", () => {
+	it( "keeps the runtime role non-superuser, non-bypass, and noinherit", async () => {
 		const role = await migrationPool.query<{
 			rolsuper: boolean;
 			rolbypassrls: boolean;
@@ -222,11 +222,11 @@ describe("runtime-role RLS", () => {
 			"SELECT rolsuper, rolbypassrls, rolinherit FROM pg_roles WHERE rolname = 'stock_tooling_runtime'",
 		);
 
-		expect(role.rows[0]).toEqual({
+		expect( role.rows[0] ).toEqual( {
 			rolsuper: false,
 			rolbypassrls: false,
 			rolinherit: false,
-		});
+		} );
 
 		const protectedTables = await migrationPool.query<{
 			relname: string;
@@ -257,18 +257,18 @@ describe("runtime-role RLS", () => {
 			],
 		);
 
-		expect(protectedTables.rows).toHaveLength(8);
+		expect( protectedTables.rows ).toHaveLength( 8 );
 		expect(
 			protectedTables.rows.every(
-				(table) =>
+				( table ) =>
 					table.relrowsecurity &&
 					table.relforcerowsecurity &&
 					table.owner === "stock_tooling_migrator",
 			),
-		).toBe(true);
-	});
+		).toBe( true );
+	} );
 
-	it("grants runtime updates only on approved mutable columns", async () => {
+	it( "grants runtime updates only on approved mutable columns", async () => {
 		const gateTwoTables = ["app_users", "invitations", "memberships", "organizations", "shops"];
 		const tableUpdates = await migrationPool.query<{ table_name: string }>(
 			`SELECT table_name
@@ -293,8 +293,8 @@ describe("runtime-role RLS", () => {
 			[gateTwoTables],
 		);
 
-		expect(tableUpdates.rows).toEqual([]);
-		expect(columnUpdates.rows).toEqual([
+		expect( tableUpdates.rows ).toEqual( [] );
+		expect( columnUpdates.rows ).toEqual( [
 			{ table_name: "app_users", column_name: "email" },
 			{ table_name: "app_users", column_name: "updated_at" },
 			{ table_name: "invitations", column_name: "accepted_at" },
@@ -307,62 +307,62 @@ describe("runtime-role RLS", () => {
 			{ table_name: "shops", column_name: "name" },
 			{ table_name: "shops", column_name: "time_zone" },
 			{ table_name: "shops", column_name: "updated_at" },
-		]);
-	});
+		] );
+	} );
 
-	it("lets an owner reach every shop in the organization", async () => {
+	it( "lets an owner reach every shop in the organization", async () => {
 		const result = await runtimeDatabase.runAsActor(
 			{ principal: seed.owner, organizationId: seed.organizationOneId },
-			async ({ actor, transaction }) => {
+			async ( { actor, transaction } ) => {
 				const shops = await transaction.query<{ id: string }>(
 					"SELECT id FROM actor_accessible_shops ORDER BY id",
 				);
 
-				return { actor, shopIds: shops.rows.map((shop) => shop.id) };
+				return { actor, shopIds: shops.rows.map( ( shop ) => shop.id ) };
 			},
 		);
 
-		expect(result.actor.role).toBe("owner");
-		expect(result.shopIds).toEqual(expect.arrayContaining([seed.shopOneId, seed.shopTwoId]));
-		expect(result.shopIds).not.toContain(seed.shopOtherOrganizationId);
-	});
+		expect( result.actor.role ).toBe( "owner" );
+		expect( result.shopIds ).toEqual( expect.arrayContaining( [seed.shopOneId, seed.shopTwoId] ) );
+		expect( result.shopIds ).not.toContain( seed.shopOtherOrganizationId );
+	} );
 
-	it("limits managers and staff to their assigned shops", async () => {
-		const readShopIds = (principal: Seed["manager"] | Seed["staff"]) =>
+	it( "limits managers and staff to their assigned shops", async () => {
+		const readShopIds = ( principal: Seed["manager"] | Seed["staff"] ) =>
 			runtimeDatabase.runAsActor(
 				{ principal, organizationId: seed.organizationOneId },
-				async ({ transaction }) => {
+				async ( { transaction } ) => {
 					const result = await transaction.query<{ id: string }>(
 						"SELECT id FROM actor_accessible_shops ORDER BY id",
 					);
 
-					return result.rows.map((row) => row.id);
+					return result.rows.map( ( row ) => row.id );
 				},
 			);
 
-		const [managerShops, staffShops] = await Promise.all([
-			readShopIds(seed.manager),
-			readShopIds(seed.staff),
-		]);
+		const [managerShops, staffShops] = await Promise.all( [
+			readShopIds( seed.manager ),
+			readShopIds( seed.staff ),
+		] );
 
-		expect(managerShops).toEqual([seed.shopOneId]);
-		expect(staffShops).toEqual([seed.shopTwoId]);
-	});
+		expect( managerShops ).toEqual( [seed.shopOneId] );
+		expect( staffShops ).toEqual( [seed.shopTwoId] );
+	} );
 
-	it("isolates organization, role, and shop context for overlapping actors", async () => {
+	it( "isolates organization, role, and shop context for overlapping actors", async () => {
 		let arrivals = 0;
 		let releaseTransactions: () => void = () => undefined;
 		let reportBothArrived: () => void = () => undefined;
-		const bothArrived = new Promise<void>((resolve) => {
+		const bothArrived = new Promise<void>( ( resolve ) => {
 			reportBothArrived = resolve;
-		});
-		const released = new Promise<void>((resolve) => {
+		} );
+		const released = new Promise<void>( ( resolve ) => {
 			releaseTransactions = resolve;
-		});
-		const readContext = (principal: Seed["manager"] | Seed["ownerTwo"], organizationId: string) =>
-			runtimeDatabase.runAsActor({ principal, organizationId }, async ({ transaction }) => {
+		} );
+		const readContext = ( principal: Seed["manager"] | Seed["ownerTwo"], organizationId: string ) =>
+			runtimeDatabase.runAsActor( { principal, organizationId }, async ( { transaction } ) => {
 				arrivals += 1;
-				if (arrivals === 2) {
+				if ( arrivals === 2 ) {
 					reportBothArrived();
 				}
 
@@ -379,27 +379,27 @@ describe("runtime-role RLS", () => {
 				);
 
 				return result.rows[0];
-			});
-		const managerContext = readContext(seed.manager, seed.organizationOneId);
-		const otherOwnerContext = readContext(seed.ownerTwo, seed.organizationTwoId);
+			} );
+		const managerContext = readContext( seed.manager, seed.organizationOneId );
+		const otherOwnerContext = readContext( seed.ownerTwo, seed.organizationTwoId );
 
 		await bothArrived;
 		releaseTransactions();
-		const [manager, otherOwner] = await Promise.all([managerContext, otherOwnerContext]);
+		const [manager, otherOwner] = await Promise.all( [managerContext, otherOwnerContext] );
 
-		expect(manager).toEqual({
+		expect( manager ).toEqual( {
 			organization_id: seed.organizationOneId,
 			role: "manager",
 			shop_ids: `{${seed.shopOneId}}`,
-		});
-		expect(otherOwner).toEqual({
+		} );
+		expect( otherOwner ).toEqual( {
 			organization_id: seed.organizationTwoId,
 			role: "owner",
 			shop_ids: "{}",
-		});
-	});
+		} );
+	} );
 
-	it("denies unaffiliated and cross-organization identities", async () => {
+	it( "denies unaffiliated and cross-organization identities", async () => {
 		await expect(
 			runtimeDatabase.runAsActor(
 				{
@@ -408,21 +408,21 @@ describe("runtime-role RLS", () => {
 				},
 				async () => undefined,
 			),
-		).rejects.toBeInstanceOf(ApplicationAccessDeniedError);
+		).rejects.toBeInstanceOf( ApplicationAccessDeniedError );
 
 		await expect(
 			runtimeDatabase.runAsActor(
 				{ principal: seed.owner, organizationId: seed.organizationTwoId },
 				async () => undefined,
 			),
-		).rejects.toBeInstanceOf(ApplicationAccessDeniedError);
-	});
+		).rejects.toBeInstanceOf( ApplicationAccessDeniedError );
+	} );
 
-	it("protects tables, invoker views, and actor helper functions", async () => {
+	it( "protects tables, invoker views, and actor helper functions", async () => {
 		const managerResult = await runtimeDatabase.runAsActor(
 			{ principal: seed.manager, organizationId: seed.organizationOneId },
-			async ({ transaction }) => {
-				const audit = await transaction.query("SELECT id FROM audit_events");
+			async ( { transaction } ) => {
+				const audit = await transaction.query( "SELECT id FROM audit_events" );
 				const organizations = await transaction.query<{ id: string }>(
 					"SELECT id FROM organizations",
 				);
@@ -437,12 +437,12 @@ describe("runtime-role RLS", () => {
 			},
 		);
 
-		expect(managerResult.audit.rows).toEqual([]);
-		expect(managerResult.organizations.rows).toEqual([{ id: seed.organizationOneId }]);
-		expect(managerResult.helper).toEqual({ assigned: true, other: false });
-	});
+		expect( managerResult.audit.rows ).toEqual( [] );
+		expect( managerResult.organizations.rows ).toEqual( [{ id: seed.organizationOneId }] );
+		expect( managerResult.helper ).toEqual( { assigned: true, other: false } );
+	} );
 
-	it("denies an unscoped runtime connection across tables, views, and helpers", async () => {
+	it( "denies an unscoped runtime connection across tables, views, and helpers", async () => {
 		const client = await directRuntimePool.connect();
 
 		try {
@@ -466,7 +466,7 @@ describe("runtime-role RLS", () => {
 					(SELECT count(*)::int FROM invitation_shop_assignments) AS invitation_assignments,
 					(SELECT count(*)::int FROM audit_events) AS audits`,
 			);
-			const view = await client.query("SELECT id FROM actor_accessible_shops");
+			const view = await client.query( "SELECT id FROM actor_accessible_shops" );
 			const helpers = await client.query<{
 				organization_id: string | null;
 				is_owner: boolean | null;
@@ -479,7 +479,7 @@ describe("runtime-role RLS", () => {
 				[seed.organizationOneId, seed.shopOneId],
 			);
 
-			expect(tables.rows[0]).toEqual({
+			expect( tables.rows[0] ).toEqual( {
 				organizations: 0,
 				users: 0,
 				memberships: 0,
@@ -488,31 +488,31 @@ describe("runtime-role RLS", () => {
 				invitations: 0,
 				invitation_assignments: 0,
 				audits: 0,
-			});
-			expect(view.rows).toEqual([]);
-			expect(helpers.rows[0]).toEqual({
+			} );
+			expect( view.rows ).toEqual( [] );
+			expect( helpers.rows[0] ).toEqual( {
 				organization_id: null,
 				is_owner: null,
 				has_shop: null,
-			});
+			} );
 			await expect(
-				client.query("INSERT INTO organizations (name) VALUES ('forbidden')"),
-			).rejects.toMatchObject({ code: "42501" });
+				client.query( "INSERT INTO organizations (name) VALUES ('forbidden')" ),
+			).rejects.toMatchObject( { code: "42501" } );
 			await expect(
-				client.query("UPDATE app_users SET external_subject = 'forbidden'"),
-			).rejects.toMatchObject({ code: "42501" });
+				client.query( "UPDATE app_users SET external_subject = 'forbidden'" ),
+			).rejects.toMatchObject( { code: "42501" } );
 			await expect(
 				client.query(
 					"INSERT INTO actor_accessible_shops (organization_id, name) VALUES ($1, 'forbidden')",
 					[seed.organizationOneId],
 				),
-			).rejects.toMatchObject({ code: "42501" });
+			).rejects.toMatchObject( { code: "42501" } );
 		} finally {
 			client.release();
 		}
-	});
+	} );
 
-	it("allows approved owner administration and denies manager and staff administration", async () => {
+	it( "allows approved owner administration and denies manager and staff administration", async () => {
 		const organizationName = `Owner organization ${randomUUID()}`;
 		const shopName = `Owner shop ${randomUUID()}`;
 		const { tokenHash } = createInvitationToken();
@@ -520,7 +520,7 @@ describe("runtime-role RLS", () => {
 
 		await runtimeDatabase.runAsActor(
 			{ principal: seed.owner, organizationId: seed.organizationOneId },
-			async ({ transaction }) => {
+			async ( { transaction } ) => {
 				const organization = await transaction.query(
 					"UPDATE organizations SET name = $2, updated_at = now() WHERE id = $1",
 					[seed.organizationOneId, organizationName],
@@ -542,36 +542,36 @@ describe("runtime-role RLS", () => {
 					[seed.organizationOneId, invitedEmail, tokenHash],
 				);
 
-				expect(organization.rowCount).toBe(1);
-				expect(shop.rowCount).toBe(1);
-				expect(membership.rowCount).toBe(1);
-				expect(invitation.rowCount).toBe(1);
+				expect( organization.rowCount ).toBe( 1 );
+				expect( shop.rowCount ).toBe( 1 );
+				expect( membership.rowCount ).toBe( 1 );
+				expect( invitation.rowCount ).toBe( 1 );
 			},
 		);
 
 		const managerOrganizationUpdate = await runtimeDatabase.runAsActor(
 			{ principal: seed.manager, organizationId: seed.organizationOneId },
-			({ transaction }) =>
-				transaction.query("UPDATE organizations SET name = 'forbidden' WHERE id = $1", [
+			( { transaction } ) =>
+				transaction.query( "UPDATE organizations SET name = 'forbidden' WHERE id = $1", [
 					seed.organizationOneId,
-				]),
+				] ),
 		);
 		const managerRoleUpdate = await runtimeDatabase.runAsActor(
 			{ principal: seed.manager, organizationId: seed.organizationOneId },
-			({ transaction }) =>
-				transaction.query("UPDATE memberships SET role = 'owner' WHERE id = $1", [
+			( { transaction } ) =>
+				transaction.query( "UPDATE memberships SET role = 'owner' WHERE id = $1", [
 					seed.managerMembershipId,
-				]),
+				] ),
 		);
 		const staffShopUpdate = await runtimeDatabase.runAsActor(
 			{ principal: seed.staff, organizationId: seed.organizationOneId },
-			({ transaction }) =>
-				transaction.query("UPDATE shops SET name = 'forbidden' WHERE id = $1", [seed.shopTwoId]),
+			( { transaction } ) =>
+				transaction.query( "UPDATE shops SET name = 'forbidden' WHERE id = $1", [seed.shopTwoId] ),
 		);
 
-		expect(managerOrganizationUpdate.rowCount).toBe(0);
-		expect(managerRoleUpdate.rowCount).toBe(0);
-		expect(staffShopUpdate.rowCount).toBe(0);
+		expect( managerOrganizationUpdate.rowCount ).toBe( 0 );
+		expect( managerRoleUpdate.rowCount ).toBe( 0 );
+		expect( staffShopUpdate.rowCount ).toBe( 0 );
 		await expectActorSqlDenied(
 			seed.manager,
 			seed.organizationOneId,
@@ -597,18 +597,18 @@ describe("runtime-role RLS", () => {
 				EXISTS (SELECT 1 FROM invitations WHERE token_hash = $4) AS invitation_exists`,
 			[seed.organizationOneId, seed.shopOneId, seed.mutableMembershipId, tokenHash],
 		);
-		expect(persisted.rows[0]).toEqual({
+		expect( persisted.rows[0] ).toEqual( {
 			organization_name: organizationName,
 			shop_name: shopName,
 			mutable_role: "manager",
 			invitation_exists: true,
-		});
-	});
+		} );
+	} );
 
-	it("rejects runtime changes to identity and tenant linkage columns", async () => {
+	it( "rejects runtime changes to identity and tenant linkage columns", async () => {
 		const invitation = await insertInvitation(
 			`immutable-${randomUUID()}@example.com`,
-			new Date(Date.now() + 60_000),
+			new Date( Date.now() + 60_000 ),
 		);
 		const replacementTokenHash = createInvitationToken().tokenHash;
 		const replacementId = randomUUID();
@@ -645,13 +645,13 @@ describe("runtime-role RLS", () => {
 		);
 		const ownerGlobalUserUpdate = await runtimeDatabase.runAsActor(
 			{ principal: seed.owner, organizationId: seed.organizationOneId },
-			({ transaction }) =>
-				transaction.query("UPDATE app_users SET email = $2 WHERE id = $1", [
+			( { transaction } ) =>
+				transaction.query( "UPDATE app_users SET email = $2 WHERE id = $1", [
 					seed.managerUserId,
 					`hijacked-${randomUUID()}@example.com`,
-				]),
+				] ),
 		);
-		expect(ownerGlobalUserUpdate.rowCount).toBe(0);
+		expect( ownerGlobalUserUpdate.rowCount ).toBe( 0 );
 		await expectActorSqlDenied(
 			seed.owner,
 			seed.organizationOneId,
@@ -672,7 +672,7 @@ describe("runtime-role RLS", () => {
 		);
 		const ownerInvitationConsumption = await runtimeDatabase.runAsActor(
 			{ principal: seed.owner, organizationId: seed.organizationOneId },
-			({ transaction }) =>
+			( { transaction } ) =>
 				transaction.query(
 					`UPDATE invitations
 					 SET accepted_at = now(), accepted_by_user_id = app_current_actor_user_id()
@@ -680,7 +680,7 @@ describe("runtime-role RLS", () => {
 					[invitation.invitationId],
 				),
 		);
-		expect(ownerInvitationConsumption.rowCount).toBe(0);
+		expect( ownerInvitationConsumption.rowCount ).toBe( 0 );
 
 		const state = await migrationPool.query<{
 			organization_exists: boolean;
@@ -713,7 +713,7 @@ describe("runtime-role RLS", () => {
 				invitation.invitationId,
 			],
 		);
-		expect(state.rows[0]).toEqual({
+		expect( state.rows[0] ).toEqual( {
 			organization_exists: true,
 			shop_organization_id: seed.organizationOneId,
 			membership_organization_id: seed.organizationOneId,
@@ -724,17 +724,17 @@ describe("runtime-role RLS", () => {
 			invitation_role: "staff",
 			invitation_token_hash: invitation.tokenHash,
 			invitation_accepted_at: null,
-		});
-	});
+		} );
+	} );
 
-	it("uses one connection and clears transaction-local context after rollback", async () => {
+	it( "uses one connection and clears transaction-local context after rollback", async () => {
 		const temporaryShopName = `Rollback ${randomUUID()}`;
 		let rolledBackBackendPid: number | undefined;
 
 		await expect(
 			singleConnectionRuntime.runAsActor(
 				{ principal: seed.owner, organizationId: seed.organizationOneId },
-				async ({ transaction }) => {
+				async ( { transaction } ) => {
 					const firstBackend = await transaction.query<{ pid: number }>(
 						"SELECT pg_backend_pid() AS pid",
 					);
@@ -745,26 +745,26 @@ describe("runtime-role RLS", () => {
 						"SELECT pg_backend_pid() AS pid",
 					);
 					rolledBackBackendPid = firstBackend.rows[0].pid;
-					expect(context.rows[0].organization_id).toBe(seed.organizationOneId);
-					expect(secondBackend.rows[0].pid).toBe(rolledBackBackendPid);
-					await transaction.query("INSERT INTO shops (organization_id, name) VALUES ($1, $2)", [
+					expect( context.rows[0].organization_id ).toBe( seed.organizationOneId );
+					expect( secondBackend.rows[0].pid ).toBe( rolledBackBackendPid );
+					await transaction.query( "INSERT INTO shops (organization_id, name) VALUES ($1, $2)", [
 						seed.organizationOneId,
 						temporaryShopName,
-					]);
-					throw new Error("rollback-test");
+					] );
+					throw new Error( "rollback-test" );
 				},
 			),
-		).rejects.toThrow("rollback-test");
+		).rejects.toThrow( "rollback-test" );
 
 		const persisted = await migrationPool.query(
 			"SELECT id FROM shops WHERE organization_id = $1 AND name = $2",
 			[seed.organizationOneId, temporaryShopName],
 		);
-		expect(persisted.rows).toEqual([]);
+		expect( persisted.rows ).toEqual( [] );
 
 		const cleanup = await singleConnectionRuntime.runAsPrincipal(
 			{ subject: `cleanup-${randomUUID()}`, email: "cleanup@example.com" },
-			async ({ transaction }) => {
+			async ( { transaction } ) => {
 				const result = await transaction.query<{
 					pid: number;
 					organization_id: string | null;
@@ -781,13 +781,13 @@ describe("runtime-role RLS", () => {
 				return result.rows[0];
 			},
 		);
-		expect(cleanup.pid).toBe(rolledBackBackendPid);
-		expect(cleanup.organization_id).toBeNull();
-		expect(cleanup.role).toBeNull();
-		expect(cleanup.shop_ids).toBeNull();
-	});
+		expect( cleanup.pid ).toBe( rolledBackBackendPid );
+		expect( cleanup.organization_id ).toBeNull();
+		expect( cleanup.role ).toBeNull();
+		expect( cleanup.shop_ids ).toBeNull();
+	} );
 
-	it("rolls back every side effect when an invitation is expired", async () => {
+	it( "rolls back every side effect when an invitation is expired", async () => {
 		const principal = {
 			subject: `expired-${randomUUID()}`,
 			email: `expired-${randomUUID()}@example.com`,
@@ -795,49 +795,49 @@ describe("runtime-role RLS", () => {
 		const now = Date.now();
 		const invitation = await insertInvitation(
 			principal.email,
-			new Date(now - 60_000),
+			new Date( now - 60_000 ),
 			seed.shopOneId,
-			new Date(now - 120_000),
+			new Date( now - 120_000 ),
 		);
 
 		await expect(
-			acceptInvitation(runtimeDatabase.runAsPrincipal, principal, invitation.rawToken),
-		).rejects.toMatchObject({ code: "invitation_expired" });
-		expect(await readFailedAcceptanceState(invitation.invitationId, principal.subject)).toEqual({
+			acceptInvitation( runtimeDatabase.runAsPrincipal, principal, invitation.rawToken ),
+		).rejects.toMatchObject( { code: "invitation_expired" } );
+		expect( await readFailedAcceptanceState( invitation.invitationId, principal.subject ) ).toEqual( {
 			accepted_at: null,
 			accepted_by_user_id: null,
 			user_exists: false,
 			membership_exists: false,
 			assignment_exists: false,
 			audit_exists: false,
-		});
-	});
+		} );
+	} );
 
-	it("rolls back every side effect when an invitation email mismatches", async () => {
+	it( "rolls back every side effect when an invitation email mismatches", async () => {
 		const principal = {
 			subject: `mismatch-${randomUUID()}`,
 			email: `actual-${randomUUID()}@example.com`,
 		};
 		const invitation = await insertInvitation(
 			`expected-${randomUUID()}@example.com`,
-			new Date(Date.now() + 60_000),
+			new Date( Date.now() + 60_000 ),
 			seed.shopOneId,
 		);
 
 		await expect(
-			acceptInvitation(runtimeDatabase.runAsPrincipal, principal, invitation.rawToken),
-		).rejects.toMatchObject({ code: "invalid_invitation" });
-		expect(await readFailedAcceptanceState(invitation.invitationId, principal.subject)).toEqual({
+			acceptInvitation( runtimeDatabase.runAsPrincipal, principal, invitation.rawToken ),
+		).rejects.toMatchObject( { code: "invalid_invitation" } );
+		expect( await readFailedAcceptanceState( invitation.invitationId, principal.subject ) ).toEqual( {
 			accepted_at: null,
 			accepted_by_user_id: null,
 			user_exists: false,
 			membership_exists: false,
 			assignment_exists: false,
 			audit_exists: false,
-		});
-	});
+		} );
+	} );
 
-	it("accepts a matching invitation atomically and rejects replay", async () => {
+	it( "accepts a matching invitation atomically and rejects replay", async () => {
 		const { rawToken, tokenHash } = createInvitationToken();
 		const principal = {
 			subject: `invited-${randomUUID()}`,
@@ -855,12 +855,12 @@ describe("runtime-role RLS", () => {
 			[seed.organizationOneId, invitation.rows[0].id, seed.shopOneId],
 		);
 
-		const actor = await acceptInvitation(runtimeDatabase.runAsPrincipal, principal, rawToken);
+		const actor = await acceptInvitation( runtimeDatabase.runAsPrincipal, principal, rawToken );
 
-		expect(actor.role).toBe("staff");
-		expect(actor.assignedShopIds).toEqual([seed.shopOneId]);
+		expect( actor.role ).toBe( "staff" );
+		expect( actor.assignedShopIds ).toEqual( [seed.shopOneId] );
 		await expect(
-			acceptInvitation(runtimeDatabase.runAsPrincipal, principal, rawToken),
-		).rejects.toBeInstanceOf(InvitationError);
-	});
-});
+			acceptInvitation( runtimeDatabase.runAsPrincipal, principal, rawToken ),
+		).rejects.toBeInstanceOf( InvitationError );
+	} );
+} );

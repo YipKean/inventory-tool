@@ -25,7 +25,7 @@ export type ActorTransactionContext = Readonly<{
 
 export type PrincipalTransactionRunner = <Result>(
 	principal: ExternalPrincipal,
-	work: (context: PrincipalTransactionContext) => Promise<Result>,
+	work: ( context: PrincipalTransactionContext ) => Promise<Result>,
 ) => Promise<Result>;
 
 export type ActorTransactionRunner = <Result>(
@@ -33,7 +33,7 @@ export type ActorTransactionRunner = <Result>(
 		principal: ExternalPrincipal;
 		organizationId: string;
 	}>,
-	work: (context: ActorTransactionContext) => Promise<Result>,
+	work: ( context: ActorTransactionContext ) => Promise<Result>,
 ) => Promise<Result>;
 
 export type ScopedDatabaseRuntime = Readonly<{
@@ -46,16 +46,16 @@ export class ApplicationAccessDeniedError extends Error {
 	readonly code = "no_application_access";
 
 	constructor() {
-		super("The authenticated identity has no application membership in this organization.");
+		super( "The authenticated identity has no application membership in this organization." );
 		this.name = "ApplicationAccessDeniedError";
 	}
 }
 
-function normalizePrincipal(principal: ExternalPrincipal) {
+function normalizePrincipal( principal: ExternalPrincipal ) {
 	const subject = principal.subject.trim();
 	const email = principal.email?.trim().toLowerCase() ?? "";
 
-	if (!subject) {
+	if ( !subject ) {
 		throw new ApplicationAccessDeniedError();
 	}
 
@@ -66,15 +66,15 @@ async function setPrincipalContext(
 	connection: TransactionConnection,
 	principal: ExternalPrincipal,
 ) {
-	const normalized = normalizePrincipal(principal);
+	const normalized = normalizePrincipal( principal );
 
-	await connection.query("SELECT set_config('app.external_subject', $1, true)", [
+	await connection.query( "SELECT set_config('app.external_subject', $1, true)", [
 		normalized.subject,
-	]);
-	await connection.query("SELECT set_config('app.external_email', $1, true)", [normalized.email]);
+	] );
+	await connection.query( "SELECT set_config('app.external_email', $1, true)", [normalized.email] );
 }
 
-async function findApplicationUser(transaction: ScopedTransaction, principal: ExternalPrincipal) {
+async function findApplicationUser( transaction: ScopedTransaction, principal: ExternalPrincipal ) {
 	type UserRow = {
 		id: string;
 		external_subject: string;
@@ -89,7 +89,7 @@ async function findApplicationUser(transaction: ScopedTransaction, principal: Ex
 	);
 	const row = result.rows[0];
 
-	if (!row) {
+	if ( !row ) {
 		return null;
 	}
 
@@ -103,27 +103,27 @@ async function findApplicationUser(transaction: ScopedTransaction, principal: Ex
 async function runTransaction<Result>(
 	connectionFactory: ConnectionFactory,
 	principal: ExternalPrincipal,
-	work: (context: PrincipalTransactionContext) => Promise<Result>,
+	work: ( context: PrincipalTransactionContext ) => Promise<Result>,
 ) {
 	const connection = await connectionFactory();
 
 	try {
-		await connection.query("BEGIN");
-		await setPrincipalContext(connection, principal);
+		await connection.query( "BEGIN" );
+		await setPrincipalContext( connection, principal );
 
-		const transaction = new ScopedTransaction(connection);
-		const user = await findApplicationUser(transaction, principal);
+		const transaction = new ScopedTransaction( connection );
+		const user = await findApplicationUser( transaction, principal );
 
-		if (user) {
-			await transaction.setActorUser(user.id);
+		if ( user ) {
+			await transaction.setActorUser( user.id );
 		}
 
-		const result = await work({ principal, user, transaction });
-		await connection.query("COMMIT");
+		const result = await work( { principal, user, transaction } );
+		await connection.query( "COMMIT" );
 
 		return result;
-	} catch (error) {
-		await connection.query("ROLLBACK");
+	} catch ( error ) {
+		await connection.query( "ROLLBACK" );
 		throw error;
 	} finally {
 		connection.release();
@@ -133,9 +133,9 @@ async function runTransaction<Result>(
 function withPrincipalTransaction<Result>(
 	connectionFactory: ConnectionFactory,
 	principal: ExternalPrincipal,
-	work: (context: PrincipalTransactionContext) => Promise<Result>,
+	work: ( context: PrincipalTransactionContext ) => Promise<Result>,
 ) {
-	return runTransaction(connectionFactory, principal, work);
+	return runTransaction( connectionFactory, principal, work );
 }
 
 function withActorTransaction<Result>(
@@ -144,10 +144,10 @@ function withActorTransaction<Result>(
 		principal: ExternalPrincipal;
 		organizationId: string;
 	}>,
-	work: (context: ActorTransactionContext) => Promise<Result>,
+	work: ( context: ActorTransactionContext ) => Promise<Result>,
 ) {
-	return runTransaction(connectionFactory, input.principal, async (principalContext) => {
-		if (!principalContext.user) {
+	return runTransaction( connectionFactory, input.principal, async ( principalContext ) => {
+		if ( !principalContext.user ) {
 			throw new ApplicationAccessDeniedError();
 		}
 
@@ -167,7 +167,7 @@ function withActorTransaction<Result>(
 		);
 		const membership = membershipResult.rows[0];
 
-		if (!membership) {
+		if ( !membership ) {
 			throw new ApplicationAccessDeniedError();
 		}
 
@@ -178,7 +178,7 @@ function withActorTransaction<Result>(
 			role: membership.role,
 			assignedShopIds: [],
 		};
-		await principalContext.transaction.setActorContext(actorWithoutAssignments);
+		await principalContext.transaction.setActorContext( actorWithoutAssignments );
 
 		type AssignmentRow = { shop_id: string };
 		const assignmentResult = await principalContext.transaction.query<AssignmentRow>(
@@ -191,19 +191,19 @@ function withActorTransaction<Result>(
 		);
 		const actor: ActorAuthorizationContext = {
 			...actorWithoutAssignments,
-			assignedShopIds: assignmentResult.rows.map((assignment) => assignment.shop_id),
+			assignedShopIds: assignmentResult.rows.map( ( assignment ) => assignment.shop_id ),
 		};
-		await principalContext.transaction.setActorContext(actor);
+		await principalContext.transaction.setActorContext( actor );
 
-		return work({ actor, transaction: principalContext.transaction });
-	});
+		return work( { actor, transaction: principalContext.transaction } );
+	} );
 }
 
-export function createScopedTransactionRunners(connectionFactory: ConnectionFactory) {
-	const runAsPrincipal: PrincipalTransactionRunner = (principal, work) =>
-		withPrincipalTransaction(connectionFactory, principal, work);
-	const runAsActor: ActorTransactionRunner = (input, work) =>
-		withActorTransaction(connectionFactory, input, work);
+export function createScopedTransactionRunners( connectionFactory: ConnectionFactory ) {
+	const runAsPrincipal: PrincipalTransactionRunner = ( principal, work ) =>
+		withPrincipalTransaction( connectionFactory, principal, work );
+	const runAsActor: ActorTransactionRunner = ( input, work ) =>
+		withActorTransaction( connectionFactory, input, work );
 
 	return { runAsPrincipal, runAsActor };
 }

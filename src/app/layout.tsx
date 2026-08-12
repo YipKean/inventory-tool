@@ -7,20 +7,20 @@ import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-	const t = await getTranslations("app");
+	const t = await getTranslations( "app" );
 
 	return {
 		title: {
-			default: t("name"),
-			template: `%s · ${t("name")}`,
+			default: t( "name" ),
+			template: `%s · ${t( "name" )}`,
 		},
-		description: t("description"),
+		description: t( "description" ),
 	};
 }
 
 type RootLayoutProperties = Readonly<{ children: ReactNode }>;
 
-export default async function RootLayout({ children }: RootLayoutProperties) {
+export default async function RootLayout( { children }: RootLayoutProperties ) {
 	const messages = await getMessages();
 
 	return (

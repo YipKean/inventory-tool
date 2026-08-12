@@ -8,33 +8,35 @@ export type AdmissionMembership = Readonly<{
 }>;
 
 export interface AdmissionRepository {
-	findUserByExternalSubject(externalSubject: string): Promise<Readonly<{ id: string }> | null>;
-	listMemberships(userId: string): Promise<readonly AdmissionMembership[]>;
+	findUserByExternalSubject( externalSubject: string ): Promise<Readonly<{ id: string }> | null>;
+	listMemberships( userId: string ): Promise<readonly AdmissionMembership[]>;
 }
 
-export type AdmissionResult =
-	| Readonly<{
-			status: "admitted";
-			memberships: readonly AdmissionMembership[];
-	  }>
-	| Readonly<{
-			status: "no_access";
-			memberships: readonly [];
-	  }>;
+type AdmittedResult = Readonly<{
+	status: "admitted";
+	memberships: readonly AdmissionMembership[];
+}>;
+
+type NoAccessResult = Readonly<{
+	status: "no_access";
+	memberships: readonly [];
+}>;
+
+export type AdmissionResult = AdmittedResult | NoAccessResult;
 
 export async function resolveApplicationAdmission(
 	principal: ExternalPrincipal,
 	repository: AdmissionRepository,
 ): Promise<AdmissionResult> {
-	const user = await repository.findUserByExternalSubject(principal.subject);
+	const user = await repository.findUserByExternalSubject( principal.subject );
 
-	if (!user) {
+	if ( !user ) {
 		return { status: "no_access", memberships: [] };
 	}
 
-	const memberships = await repository.listMemberships(user.id);
+	const memberships = await repository.listMemberships( user.id );
 
-	if (memberships.length === 0) {
+	if ( memberships.length === 0 ) {
 		return { status: "no_access", memberships: [] };
 	}
 

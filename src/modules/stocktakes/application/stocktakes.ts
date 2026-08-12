@@ -65,8 +65,8 @@ type StocktakeLineRow = {
 export class StocktakeDraftError extends Error {
 	readonly code = "stocktake_draft_invalid";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "StocktakeDraftError";
 	}
 }
@@ -75,7 +75,7 @@ export class StocktakeNotFoundError extends Error {
 	readonly code = "stocktake_not_found";
 
 	constructor() {
-		super("The stocktake was not found in the authoritative shop context.");
+		super( "The stocktake was not found in the authoritative shop context." );
 		this.name = "StocktakeNotFoundError";
 	}
 }
@@ -83,8 +83,8 @@ export class StocktakeNotFoundError extends Error {
 export class StaleStocktakeError extends Error {
 	readonly code = "stocktake_stale";
 
-	constructor(readonly staleStockItemIds: readonly string[]) {
-		super("The complete stocktake is stale and was not finalized.");
+	constructor( readonly staleStockItemIds: readonly string[] ) {
+		super( "The complete stocktake is stale and was not finalized." );
 		this.name = "StaleStocktakeError";
 	}
 }
@@ -93,34 +93,34 @@ export class StocktakeFinalizationConflictError extends Error {
 	readonly code = "stocktake_finalization_conflict";
 
 	constructor() {
-		super("The stocktake was already finalized using a different command.");
+		super( "The stocktake was already finalized using a different command." );
 		this.name = "StocktakeFinalizationConflictError";
 	}
 }
 
-function normalizeOptionalText(value: string | null | undefined) {
-	if (value === undefined || value === null) {
+function normalizeOptionalText( value: string | null | undefined ) {
+	if ( value === undefined || value === null ) {
 		return null;
 	}
 
 	const normalized = value.trim();
 
-	if (!normalized) {
+	if ( !normalized ) {
 		return null;
 	}
 
-	if (normalized.length > 2_000) {
-		throw new StocktakeDraftError("The stocktake reason is too long.");
+	if ( normalized.length > 2_000 ) {
+		throw new StocktakeDraftError( "The stocktake reason is too long." );
 	}
 
 	return normalized;
 }
 
-function normalizeTimestamp(value: string, fieldName: string) {
-	const timestamp = new Date(value);
+function normalizeTimestamp( value: string, fieldName: string ) {
+	const timestamp = new Date( value );
 
-	if (Number.isNaN(timestamp.getTime())) {
-		throw new StocktakeDraftError(`${fieldName} must be a valid timestamp.`);
+	if ( Number.isNaN( timestamp.getTime() ) ) {
+		throw new StocktakeDraftError( `${fieldName} must be a valid timestamp.` );
 	}
 
 	return timestamp.toISOString();
@@ -141,14 +141,14 @@ async function findStocktake(
 	);
 	const stocktake = result.rows[0];
 
-	if (!stocktake) {
+	if ( !stocktake ) {
 		throw new StocktakeNotFoundError();
 	}
 
 	return stocktake;
 }
 
-async function stocktakeLines(transaction: ScopedTransaction, stocktakeId: string) {
+async function stocktakeLines( transaction: ScopedTransaction, stocktakeId: string ) {
 	const result = await transaction.query<StocktakeLineRow>(
 		`SELECT
 			id,
@@ -178,17 +178,17 @@ async function normalizeNewLines(
 	stocktakeType: "cycle" | "full",
 	lines: readonly StocktakeCountInput[],
 ) {
-	if (lines.length === 0) {
-		throw new StocktakeDraftError("A stocktake requires at least one counted line.");
+	if ( lines.length === 0 ) {
+		throw new StocktakeDraftError( "A stocktake requires at least one counted line." );
 	}
 
-	const stockItemIds = lines.map((line) => line.stockItemId);
+	const stockItemIds = lines.map( ( line ) => line.stockItemId );
 
-	if (new Set(stockItemIds).size !== stockItemIds.length) {
-		throw new StocktakeDraftError("A stocktake can contain only one count per stock item.");
+	if ( new Set( stockItemIds ).size !== stockItemIds.length ) {
+		throw new StocktakeDraftError( "A stocktake can contain only one count per stock item." );
 	}
 
-	if (stocktakeType === "full") {
+	if ( stocktakeType === "full" ) {
 		const activeItems = await transaction.query<{ id: string }>(
 			`SELECT id FROM stock_items
 			 WHERE organization_id = $1
@@ -197,11 +197,11 @@ async function normalizeNewLines(
 			 ORDER BY id`,
 			[organizationId, shopId],
 		);
-		const provided = new Set(stockItemIds);
+		const provided = new Set( stockItemIds );
 
 		if (
 			activeItems.rows.length !== provided.size ||
-			activeItems.rows.some((item) => !provided.has(item.id))
+			activeItems.rows.some( ( item ) => !provided.has( item.id ) )
 		) {
 			throw new StocktakeDraftError(
 				"A full stocktake must count every active item in the authoritative shop.",
@@ -229,25 +229,25 @@ async function normalizeNewLines(
 		[organizationId, shopId, stockItemIds],
 	);
 
-	if (items.rows.length !== stockItemIds.length) {
-		throw new StocktakeDraftError("Every counted item must be active in the shop.");
+	if ( items.rows.length !== stockItemIds.length ) {
+		throw new StocktakeDraftError( "Every counted item must be active in the shop." );
 	}
 
-	const context = new Map(items.rows.map((item) => [item.id, item]));
+	const context = new Map( items.rows.map( ( item ) => [item.id, item] ) );
 
-	return lines.map((line) => {
-		const item = context.get(line.stockItemId);
+	return lines.map( ( line ) => {
+		const item = context.get( line.stockItemId );
 
-		if (!item) {
-			throw new StocktakeDraftError("The counted item is unavailable.");
+		if ( !item ) {
+			throw new StocktakeDraftError( "The counted item is unavailable." );
 		}
 
-		return normalizeStocktakeCount(line, {
+		return normalizeStocktakeCount( line, {
 			dimension: item.dimension,
 			expectedBaseQuantity: item.quantity,
-			expectedBalanceVersion: Number(item.balance_version),
-		});
-	});
+			expectedBalanceVersion: Number( item.balance_version ),
+		} );
+	} );
 }
 
 async function insertCountLines(
@@ -258,7 +258,7 @@ async function insertCountLines(
 	countedAt: string,
 	lines: readonly NormalizedStocktakeCount[],
 ) {
-	for (const line of lines) {
+	for ( const line of lines ) {
 		await transaction.query(
 			`INSERT INTO stocktake_lines (
 				organization_id, shop_id, stocktake_id, stock_item_id, dimension,
@@ -292,8 +292,8 @@ export async function createStocktakeDraft(
 	actor: ActorAuthorizationContext,
 	input: CreateStocktakeInput,
 ) {
-	assertActorCan(actor, "enterStocktakeCount", input.shopId);
-	const countedAt = normalizeTimestamp(input.countedAt, "countedAt");
+	assertActorCan( actor, "enterStocktakeCount", input.shopId );
+	const countedAt = normalizeTimestamp( input.countedAt, "countedAt" );
 	const lines = await normalizeNewLines(
 		transaction,
 		actor.organizationId,
@@ -310,18 +310,18 @@ export async function createStocktakeDraft(
 			actor.organizationId,
 			input.shopId,
 			input.type,
-			normalizeOptionalText(input.reason),
+			normalizeOptionalText( input.reason ),
 			countedAt,
 			actor.userId,
 		],
 	);
 	const stocktake = result.rows[0];
 
-	if (!stocktake) {
-		throw new StocktakeDraftError("The stocktake draft could not be created.");
+	if ( !stocktake ) {
+		throw new StocktakeDraftError( "The stocktake draft could not be created." );
 	}
 
-	await insertCountLines(transaction, actor, input.shopId, stocktake.id, countedAt, lines);
+	await insertCountLines( transaction, actor, input.shopId, stocktake.id, countedAt, lines );
 	await transaction.query(
 		`INSERT INTO audit_events (
 			organization_id, actor_user_id, event_type, entity_type, entity_id, metadata
@@ -330,7 +330,7 @@ export async function createStocktakeDraft(
 			actor.organizationId,
 			actor.userId,
 			stocktake.id,
-			JSON.stringify({ shopId: input.shopId, type: input.type, lineCount: lines.length }),
+			JSON.stringify( { shopId: input.shopId, type: input.type, lineCount: lines.length } ),
 		],
 	);
 
@@ -347,7 +347,7 @@ export async function updateStocktakeCount(
 		countedAt?: string;
 	}>,
 ) {
-	assertActorCan(actor, "enterStocktakeCount", input.shopId);
+	assertActorCan( actor, "enterStocktakeCount", input.shopId );
 	const stocktake = await findStocktake(
 		transaction,
 		actor.organizationId,
@@ -356,8 +356,8 @@ export async function updateStocktakeCount(
 		true,
 	);
 
-	if (stocktake.state !== "draft") {
-		throw new StocktakeDraftError("A finalized stocktake cannot be edited.");
+	if ( stocktake.state !== "draft" ) {
+		throw new StocktakeDraftError( "A finalized stocktake cannot be edited." );
 	}
 
 	const current = await transaction.query<StocktakeLineRow>(
@@ -372,16 +372,16 @@ export async function updateStocktakeCount(
 	);
 	const line = current.rows[0];
 
-	if (!line) {
-		throw new StocktakeDraftError("The stocktake line was not found.");
+	if ( !line ) {
+		throw new StocktakeDraftError( "The stocktake line was not found." );
 	}
 
-	const normalized = normalizeStocktakeCount(input.line, {
+	const normalized = normalizeStocktakeCount( input.line, {
 		dimension: line.dimension,
 		expectedBaseQuantity: line.expected_base_quantity,
-		expectedBalanceVersion: Number(line.expected_balance_version),
-	});
-	const countedAt = normalizeTimestamp(input.countedAt ?? new Date().toISOString(), "countedAt");
+		expectedBalanceVersion: Number( line.expected_balance_version ),
+	} );
+	const countedAt = normalizeTimestamp( input.countedAt ?? new Date().toISOString(), "countedAt" );
 	await transaction.query(
 		`UPDATE stocktake_lines SET
 			counted_quantity = $3,
@@ -424,7 +424,7 @@ async function completedStocktakePosting(
 		[organizationId, idempotencyKey],
 	);
 
-	if (!result.rows[0]) {
+	if ( !result.rows[0] ) {
 		throw new StocktakeFinalizationConflictError();
 	}
 
@@ -436,7 +436,7 @@ export async function finalizeStocktake(
 	actor: ActorAuthorizationContext,
 	input: FinalizeStocktakeInput,
 ) {
-	assertActorCan(actor, "finalizeStocktake", input.shopId);
+	assertActorCan( actor, "finalizeStocktake", input.shopId );
 	const stocktake = await findStocktake(
 		transaction,
 		actor.organizationId,
@@ -445,7 +445,7 @@ export async function finalizeStocktake(
 		true,
 	);
 
-	if (stocktake.state === "finalized") {
+	if ( stocktake.state === "finalized" ) {
 		if (
 			stocktake.posting_command_id !== input.commandId ||
 			stocktake.posting_idempotency_key !== input.idempotencyKey
@@ -463,32 +463,32 @@ export async function finalizeStocktake(
 		};
 	}
 
-	const lines = await stocktakeLines(transaction, stocktake.id);
+	const lines = await stocktakeLines( transaction, stocktake.id );
 
-	if (lines.length === 0) {
-		throw new StocktakeDraftError("A stocktake requires at least one counted line.");
+	if ( lines.length === 0 ) {
+		throw new StocktakeDraftError( "A stocktake requires at least one counted line." );
 	}
 
-	const itemIds = lines.map((line) => line.stock_item_id);
-	const balances = await lockInventoryItems(transaction, actor, input.shopId, itemIds);
+	const itemIds = lines.map( ( line ) => line.stock_item_id );
+	const balances = await lockInventoryItems( transaction, actor, input.shopId, itemIds );
 	const staleStockItemIds = lines
 		.filter(
-			(line) => balances.get(line.stock_item_id)?.version !== Number(line.expected_balance_version),
+			( line ) => balances.get( line.stock_item_id )?.version !== Number( line.expected_balance_version ),
 		)
-		.map((line) => line.stock_item_id);
+		.map( ( line ) => line.stock_item_id );
 
-	if (staleStockItemIds.length > 0) {
-		throw new StaleStocktakeError(staleStockItemIds);
+	if ( staleStockItemIds.length > 0 ) {
+		throw new StaleStocktakeError( staleStockItemIds );
 	}
 
-	const postingLines = lines.flatMap<InventoryPostingLineInput>((line) => {
-		const variance = new ExactDecimal(line.variance);
+	const postingLines = lines.flatMap<InventoryPostingLineInput>( ( line ) => {
+		const variance = new ExactDecimal( line.variance );
 
-		if (variance.isZero()) {
+		if ( variance.isZero() ) {
 			return [];
 		}
 
-		if (variance.isNegative()) {
+		if ( variance.isNegative() ) {
 			return [
 				{
 					stockItemId: line.stock_item_id,
@@ -498,10 +498,10 @@ export async function finalizeStocktake(
 			];
 		}
 
-		const current = balances.get(line.stock_item_id);
+		const current = balances.get( line.stock_item_id );
 
-		if (!current) {
-			throw new StocktakeDraftError("The current stocktake balance is unavailable.");
+		if ( !current ) {
+			throw new StocktakeDraftError( "The current stocktake balance is unavailable." );
 		}
 
 		return [
@@ -516,19 +516,19 @@ export async function finalizeStocktake(
 				),
 			},
 		];
-	});
+	} );
 	const finalizedAt = normalizeTimestamp(
 		input.finalizedAt ?? new Date().toISOString(),
 		"finalizedAt",
 	);
-	const posting = await postStocktakeInventory(transaction, actor, {
+	const posting = await postStocktakeInventory( transaction, actor, {
 		commandId: input.commandId,
 		idempotencyKey: input.idempotencyKey,
 		shopId: input.shopId,
 		sourceId: stocktake.id,
 		effectiveAt: finalizedAt,
 		lines: postingLines,
-	});
+	} );
 	await transaction.query(
 		`UPDATE stocktakes SET
 			state = 'finalized',
@@ -558,11 +558,11 @@ export async function finalizeStocktake(
 			actor.organizationId,
 			actor.userId,
 			stocktake.id,
-			JSON.stringify({
+			JSON.stringify( {
 				shopId: input.shopId,
 				transactionId: posting.transactionId,
 				movementCount: postingLines.length,
-			}),
+			} ),
 		],
 	);
 
@@ -575,8 +575,8 @@ export async function getStocktake(
 	shopId: string,
 	stocktakeId: string,
 ) {
-	assertActorCan(actor, "viewInventory", shopId);
-	const stocktake = await findStocktake(transaction, actor.organizationId, shopId, stocktakeId);
+	assertActorCan( actor, "viewInventory", shopId );
+	const stocktake = await findStocktake( transaction, actor.organizationId, shopId, stocktakeId );
 
-	return { stocktake, lines: await stocktakeLines(transaction, stocktakeId) };
+	return { stocktake, lines: await stocktakeLines( transaction, stocktakeId ) };
 }

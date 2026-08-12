@@ -10,13 +10,13 @@ type PageHeaderProperties = Readonly<{
 	actions?: ReactNode;
 }>;
 
-export function PageHeader({
+export function PageHeader( {
 	eyebrow,
 	title,
 	description,
 	shopContext,
 	actions,
-}: PageHeaderProperties) {
+}: PageHeaderProperties ) {
 	return (
 		<header className="page-header">
 			<div className="page-heading-copy">
@@ -42,7 +42,7 @@ type SurfaceProperties = Readonly<{
 	icon?: ReactNode;
 }>;
 
-export function Surface({ title, description, children, icon }: SurfaceProperties) {
+export function Surface( { title, description, children, icon }: SurfaceProperties ) {
 	return (
 		<section className="surface">
 			<div className="surface-heading">
@@ -64,7 +64,7 @@ type SetupStateProperties = Readonly<{
 	actionHref?: string;
 }>;
 
-export function SetupState({ title, description, actionLabel, actionHref }: SetupStateProperties) {
+export function SetupState( { title, description, actionLabel, actionHref }: SetupStateProperties ) {
 	return (
 		<section className="setup-state" aria-labelledby="setup-state-title">
 			<PlugZap size={22} aria-hidden="true" />
@@ -82,7 +82,7 @@ export function SetupState({ title, description, actionLabel, actionHref }: Setu
 	);
 }
 
-export function Notice({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+export function Notice( { title, children }: Readonly<{ title: string; children: ReactNode }> ) {
 	return (
 		<div className="notice" role="status">
 			<CircleAlert size={19} aria-hidden="true" />
@@ -94,7 +94,7 @@ export function Notice({ title, children }: Readonly<{ title: string; children: 
 	);
 }
 
-export function ActionLink({ href, children }: Readonly<{ href: string; children: ReactNode }>) {
+export function ActionLink( { href, children }: Readonly<{ href: string; children: ReactNode }> ) {
 	return (
 		<Link className="button" href={href}>
 			{children}
@@ -110,7 +110,7 @@ export type ResponsiveRecord = Readonly<{
 	actionLabel?: string;
 }>;
 
-export function ResponsiveRecords({
+export function ResponsiveRecords( {
 	caption,
 	columns,
 	rows,
@@ -118,7 +118,7 @@ export function ResponsiveRecords({
 	caption: string;
 	columns: readonly string[];
 	rows: readonly ResponsiveRecord[];
-}>) {
+}> ) {
 	return (
 		<div className="records">
 			<div className="table-view">
@@ -126,42 +126,42 @@ export function ResponsiveRecords({
 					<caption>{caption}</caption>
 					<thead>
 						<tr>
-							{columns.map((column) => (
+							{columns.map( ( column ) => (
 								<th key={column} scope="col">
 									{column}
 								</th>
-							))}
+							) )}
 						</tr>
 					</thead>
 					<tbody>
-						{rows.map((row) => (
+						{rows.map( ( row ) => (
 							<tr key={row.id}>
-								{row.values.map((value, index) => (
+								{row.values.map( ( value, index ) => (
 									<td key={`${row.id}-${columns[index]}`}>
 										{index === 0 && row.href ? <Link href={row.href}>{value}</Link> : value}
 									</td>
-								))}
+								) )}
 							</tr>
-						))}
+						) )}
 					</tbody>
 				</table>
 			</div>
 			<div className="card-view" aria-label={caption}>
-				{rows.map((row) => (
+				{rows.map( ( row ) => (
 					<article className="record-card" key={row.id}>
-						{row.values.map((value, index) => (
+						{row.values.map( ( value, index ) => (
 							<div key={`${row.id}-${columns[index]}`}>
 								<span>{columns[index]}</span>
 								<strong>{value}</strong>
 							</div>
-						))}
+						) )}
 						{row.href ? (
 							<Link className="button secondary" href={row.href}>
 								{row.actionLabel}
 							</Link>
 						) : null}
 					</article>
-				))}
+				) )}
 			</div>
 		</div>
 	);

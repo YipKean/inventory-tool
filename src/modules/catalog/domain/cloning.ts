@@ -34,8 +34,8 @@ export type NormalizedCloneOpening = Readonly<{
 export class CloneOpeningError extends Error {
 	readonly code = "clone_opening_invalid";
 
-	constructor(message: string) {
-		super(message);
+	constructor( message: string ) {
+		super( message );
 		this.name = "CloneOpeningError";
 	}
 }
@@ -45,21 +45,21 @@ export function normalizeCloneOpening(
 	dimension: InventoryDimension,
 ): NormalizedCloneOpening {
 	try {
-		const quantity = parseQuantity(input.quantity);
-		const unit = assertUnitDimension(input.unitCode, dimension);
-		const baseQuantity = convertToBase(input.quantity, input.unitCode, dimension, {
+		const quantity = parseQuantity( input.quantity );
+		const unit = assertUnitDimension( input.unitCode, dimension );
+		const baseQuantity = convertToBase( input.quantity, input.unitCode, dimension, {
 			allowZero: true,
-		});
+		} );
 		const hasTotalValue = input.totalValue !== undefined && input.totalValue !== null;
 		const hasUnitCost = input.unitCost !== undefined && input.unitCost !== null;
 
-		if (quantity.isZero()) {
-			if (hasTotalValue || hasUnitCost || input.costConfirmed) {
-				throw new CloneOpeningError("A zero opening must not carry a confirmed cost.");
+		if ( quantity.isZero() ) {
+			if ( hasTotalValue || hasUnitCost || input.costConfirmed ) {
+				throw new CloneOpeningError( "A zero opening must not carry a confirmed cost." );
 			}
 
 			return {
-				quantity: serializePlainDecimal(quantity),
+				quantity: serializePlainDecimal( quantity ),
 				unitCode: unit.code,
 				baseQuantity,
 				inventoryValue: null,
@@ -68,28 +68,28 @@ export function normalizeCloneOpening(
 			};
 		}
 
-		if (!input.costConfirmed || hasTotalValue === hasUnitCost) {
+		if ( !input.costConfirmed || hasTotalValue === hasUnitCost ) {
 			throw new CloneOpeningError(
 				"A positive opening requires one explicitly confirmed total or base-unit cost.",
 			);
 		}
 
-		const base = new ExactDecimal(baseQuantity);
+		const base = new ExactDecimal( baseQuantity );
 		const inventoryValue = hasTotalValue
-			? serializePlainDecimal(parseMoney(input.totalValue as string))
-			: serializeExactMoney(base.mul(parseUnitCost(input.unitCost as string)));
-		const unitCostSnapshot = serializeUnitCost(new ExactDecimal(inventoryValue).div(base));
+			? serializePlainDecimal( parseMoney( input.totalValue as string ) )
+			: serializeExactMoney( base.mul( parseUnitCost( input.unitCost as string ) ) );
+		const unitCostSnapshot = serializeUnitCost( new ExactDecimal( inventoryValue ).div( base ) );
 
 		return {
-			quantity: serializePlainDecimal(quantity),
+			quantity: serializePlainDecimal( quantity ),
 			unitCode: unit.code,
 			baseQuantity,
 			inventoryValue,
 			unitCostSnapshot,
 			costConfirmed: true,
 		};
-	} catch (error) {
-		if (error instanceof CloneOpeningError) {
+	} catch ( error ) {
+		if ( error instanceof CloneOpeningError ) {
 			throw error;
 		}
 

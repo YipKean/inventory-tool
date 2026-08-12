@@ -10,17 +10,17 @@ export type NeonSessionReader = Readonly<{
 let configuredAuth: NeonAuth | null | undefined;
 
 export function getNeonAuth() {
-	if (configuredAuth !== undefined) {
+	if ( configuredAuth !== undefined ) {
 		return configuredAuth;
 	}
 
 	const environment = readNeonAuthEnvironment();
 	configuredAuth = environment
-		? createNeonAuth({
-				baseUrl: environment.NEON_AUTH_BASE_URL,
-				cookies: { secret: environment.NEON_AUTH_COOKIE_SECRET },
-				logLevel: "warn",
-			})
+		? createNeonAuth( {
+			baseUrl: environment.NEON_AUTH_BASE_URL,
+			cookies: { secret: environment.NEON_AUTH_COOKIE_SECRET },
+			logLevel: "warn",
+		} )
 		: null;
 
 	return configuredAuth;
@@ -38,12 +38,12 @@ export async function principalFromNeonSession(
 							user?: { id?: unknown; email?: unknown; emailVerified?: unknown };
 						} | null;
 					}
-				).data
+			).data
 			: null;
 	const subject = typeof data?.user?.id === "string" ? data.user.id.trim() : "";
 	const email = typeof data?.user?.email === "string" ? data.user.email.trim().toLowerCase() : "";
 
-	if (!subject || !email || data?.user?.emailVerified !== true) {
+	if ( !subject || !email || data?.user?.emailVerified !== true ) {
 		return null;
 	}
 

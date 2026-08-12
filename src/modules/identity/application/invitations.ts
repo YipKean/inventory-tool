@@ -28,19 +28,19 @@ export async function createInvitation(
 	input: CreateInvitationInput,
 	now = new Date(),
 ) {
-	assertActorCan(actor, "manageUsers");
+	assertActorCan( actor, "manageUsers" );
 
-	const invitedEmail = normalizeInvitationEmail(input.invitedEmail);
-	const expiresAt = input.expiresAt ?? defaultInvitationExpiry(now);
-	const shopIds = [...new Set(input.shopIds ?? [])].sort();
+	const invitedEmail = normalizeInvitationEmail( input.invitedEmail );
+	const expiresAt = input.expiresAt ?? defaultInvitationExpiry( now );
+	const shopIds = [...new Set( input.shopIds ?? [] )].sort();
 	const { rawToken, tokenHash } = createInvitationToken();
 
-	if (!invitedEmail) {
-		throw new InvitationError("invalid_invitation", "An invited email is required.");
+	if ( !invitedEmail ) {
+		throw new InvitationError( "invalid_invitation", "An invited email is required." );
 	}
 
-	if (expiresAt.getTime() <= now.getTime()) {
-		throw new InvitationError("invitation_expired", "Invitation expiry must be in the future.");
+	if ( expiresAt.getTime() <= now.getTime() ) {
+		throw new InvitationError( "invitation_expired", "Invitation expiry must be in the future." );
 	}
 
 	type InvitationRow = { id: string };
@@ -53,11 +53,11 @@ export async function createInvitation(
 	);
 	const invitationId = invitationResult.rows[0]?.id;
 
-	if (!invitationId) {
-		throw new InvitationError("invalid_invitation", "The invitation could not be created.");
+	if ( !invitationId ) {
+		throw new InvitationError( "invalid_invitation", "The invitation could not be created." );
 	}
 
-	for (const shopId of shopIds) {
+	for ( const shopId of shopIds ) {
 		await transaction.query(
 			`INSERT INTO invitation_shop_assignments (organization_id, invitation_id, shop_id)
 			 VALUES ($1, $2, $3)`,
@@ -73,7 +73,7 @@ export async function createInvitation(
 			actor.organizationId,
 			actor.userId,
 			invitationId,
-			JSON.stringify({ invitedEmail, role: input.role, shopIds }),
+			JSON.stringify( { invitedEmail, role: input.role, shopIds } ),
 		],
 	);
 
@@ -86,18 +86,18 @@ export function acceptInvitation(
 	rawToken: string,
 	now = new Date(),
 ) {
-	return runAsPrincipal(principal, async ({ transaction, user }) => {
-		const principalEmail = normalizeInvitationEmail(principal.email ?? "");
+	return runAsPrincipal( principal, async ( { transaction, user } ) => {
+		const principalEmail = normalizeInvitationEmail( principal.email ?? "" );
 
-		if (!principalEmail) {
+		if ( !principalEmail ) {
 			throw new InvitationError(
 				"invitation_email_mismatch",
 				"A verified authenticated email is required.",
 			);
 		}
 
-		const tokenHash = hashInvitationToken(rawToken);
-		await transaction.setInvitationContext(tokenHash);
+		const tokenHash = hashInvitationToken( rawToken );
+		await transaction.setInvitationContext( tokenHash );
 
 		type UserRow = { id: string };
 		const userResult = await transaction.query<UserRow>(
@@ -110,14 +110,14 @@ export function acceptInvitation(
 		);
 		const userId = userResult.rows[0]?.id ?? user?.id;
 
-		if (!userId) {
+		if ( !userId ) {
 			throw new InvitationError(
 				"invalid_invitation",
 				"The application user could not be resolved.",
 			);
 		}
 
-		await transaction.setActorUser(userId);
+		await transaction.setActorUser( userId );
 
 		type InvitationRow = {
 			id: string;
@@ -136,8 +136,8 @@ export function acceptInvitation(
 		);
 		const invitation = invitationResult.rows[0];
 
-		if (!invitation) {
-			throw new InvitationError("invalid_invitation", "The invitation is invalid or unavailable.");
+		if ( !invitation ) {
+			throw new InvitationError( "invalid_invitation", "The invitation is invalid or unavailable." );
 		}
 
 		assertInvitationAcceptable(
@@ -149,7 +149,7 @@ export function acceptInvitation(
 			principalEmail,
 			now,
 		);
-		await transaction.setInvitationContext(tokenHash, invitation.id);
+		await transaction.setInvitationContext( tokenHash, invitation.id );
 
 		type MembershipRow = { id: string };
 		const existingMembership = await transaction.query<MembershipRow>(
@@ -158,8 +158,8 @@ export function acceptInvitation(
 			[invitation.organization_id, userId],
 		);
 
-		if (existingMembership.rows[0]) {
-			throw new InvitationError("already_member", "The identity is already a member.");
+		if ( existingMembership.rows[0] ) {
+			throw new InvitationError( "already_member", "The identity is already a member." );
 		}
 
 		const membershipResult = await transaction.query<MembershipRow>(
@@ -170,8 +170,8 @@ export function acceptInvitation(
 		);
 		const membershipId = membershipResult.rows[0]?.id;
 
-		if (!membershipId) {
-			throw new InvitationError("invalid_invitation", "The membership could not be created.");
+		if ( !membershipId ) {
+			throw new InvitationError( "invalid_invitation", "The membership could not be created." );
 		}
 
 		const actorWithoutAssignments: ActorAuthorizationContext = {
@@ -181,7 +181,7 @@ export function acceptInvitation(
 			role: invitation.role,
 			assignedShopIds: [],
 		};
-		await transaction.setActorContext(actorWithoutAssignments);
+		await transaction.setActorContext( actorWithoutAssignments );
 
 		type AssignmentRow = { shop_id: string };
 		const assignments = await transaction.query<AssignmentRow>(
@@ -190,9 +190,9 @@ export function acceptInvitation(
 			 ORDER BY shop_id`,
 			[invitation.id],
 		);
-		const shopIds = assignments.rows.map((assignment) => assignment.shop_id);
+		const shopIds = assignments.rows.map( ( assignment ) => assignment.shop_id );
 
-		for (const shopId of shopIds) {
+		for ( const shopId of shopIds ) {
 			await transaction.query(
 				`INSERT INTO shop_assignments (organization_id, membership_id, shop_id)
 				 VALUES ($1, $2, $3)`,
@@ -201,7 +201,7 @@ export function acceptInvitation(
 		}
 
 		const actor = { ...actorWithoutAssignments, assignedShopIds: shopIds };
-		await transaction.setActorContext(actor);
+		await transaction.setActorContext( actor );
 
 		const acceptance = await transaction.query(
 			`UPDATE invitations
@@ -210,8 +210,8 @@ export function acceptInvitation(
 			[now, userId, invitation.id],
 		);
 
-		if (acceptance.rowCount !== 1) {
-			throw new InvitationError("invitation_replayed", "The invitation has already been accepted.");
+		if ( acceptance.rowCount !== 1 ) {
+			throw new InvitationError( "invitation_replayed", "The invitation has already been accepted." );
 		}
 
 		await transaction.query(
@@ -222,10 +222,10 @@ export function acceptInvitation(
 				invitation.organization_id,
 				userId,
 				invitation.id,
-				JSON.stringify({ membershipId, role: invitation.role, shopIds }),
+				JSON.stringify( { membershipId, role: invitation.role, shopIds } ),
 			],
 		);
 
 		return actor;
-	});
+	} );
 }
