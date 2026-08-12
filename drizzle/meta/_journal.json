@@ -1,0 +1,34 @@
+{
+	"version": "7",
+	"dialect": "postgresql",
+	"entries": [
+		{
+			"idx": 0,
+			"version": "7",
+			"when": 1786492800000,
+			"tag": "0000_foundation",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1786481462407,
+			"tag": "0001_identity_shops",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1786492802000,
+			"tag": "0002_catalog_inventory",
+			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "7",
+			"when": 1786489904518,
+			"tag": "0003_gate4_workflows",
+			"breakpoints": true
+		}
+	]
+}
