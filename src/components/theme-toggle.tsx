@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
-const themeOrder = ["dark", "light", "system"] as const;
 const subscribeToHydration = () => () => undefined;
 
 export function ThemeToggle() {
@@ -15,11 +14,10 @@ export function ThemeToggle() {
 		() => true,
 		() => false,
 	);
-	const { theme = "dark", setTheme } = useTheme();
+	const { resolvedTheme = "dark", setTheme } = useTheme();
 
-	const currentTheme = themeOrder.includes( theme as ( typeof themeOrder )[number] ) ? theme : "dark";
-	const currentIndex = themeOrder.indexOf( currentTheme as ( typeof themeOrder )[number] );
-	const nextTheme = themeOrder[( currentIndex + 1 ) % themeOrder.length];
+	const currentTheme = resolvedTheme === "light" ? "light" : "dark";
+	const nextTheme = currentTheme === "dark" ? "light" : "dark";
 	const label = mounted ? t( "switchLabel", { currentTheme, nextTheme } ) : t( "changeTheme" );
 
 	return (
@@ -30,7 +28,7 @@ export function ThemeToggle() {
 			title={label}
 			onClick={() => setTheme( nextTheme )}
 		>
-			{!mounted || currentTheme === "system" ? (
+			{!mounted ? (
 				<Monitor size={18} aria-hidden="true" />
 			) : currentTheme === "dark" ? (
 				<Moon size={18} aria-hidden="true" />

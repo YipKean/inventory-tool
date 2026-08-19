@@ -39,12 +39,15 @@ function Brand() {
 	);
 }
 
-function navigationFor( shopId: string | null, t: ReturnType<typeof useTranslations> ) {
-	const items: NavigationItem[] = [{ href: "/shops", label: t( "shops" ), icon: Store }];
-
+function navigationFor(
+	shopId: string | null,
+	t: ReturnType<typeof useTranslations>,
+): NavigationItem[] {
 	if ( !shopId ) {
-		items.push( { href: "/settings/invitations", label: t( "settings" ), icon: Settings } );
-		return items;
+		return [
+			{ href: "/shops", label: t( "shops" ), icon: Store },
+			{ href: "/settings/invitations", label: t( "settings" ), icon: Settings },
+		];
 	}
 
 	return [
@@ -56,8 +59,46 @@ function navigationFor( shopId: string | null, t: ReturnType<typeof useTranslati
 	];
 }
 
+function previewNavigation( t: ReturnType<typeof useTranslations> ): NavigationItem[] {
+	return [
+		{ href: "/foundation-preview", label: t( "overview" ), icon: LayoutDashboard },
+		{ href: "/foundation-preview/stock", label: t( "catalog" ), icon: PackageSearch },
+		{ href: "/foundation-preview/receive", label: t( "receive" ), icon: ReceiptText },
+		{ href: "/foundation-preview/count", label: t( "count" ), icon: ClipboardCheck },
+		{ href: "/foundation-preview/cost", label: t( "calculator" ), icon: Calculator },
+	];
+}
+
+function applicationNavigation(
+	pathname: string,
+	shopId: string | null,
+	t: ReturnType<typeof useTranslations>,
+) {
+	if ( pathname.startsWith( "/foundation-preview" ) ) {
+		return previewNavigation( t );
+	}
+
+	return navigationFor( shopId, t );
+}
+
+function routeContext(
+	pathname: string,
+	shopId: string | null,
+	t: ReturnType<typeof useTranslations>,
+) {
+	if ( pathname.startsWith( "/foundation-preview" ) ) {
+		if ( pathname === "/foundation-preview/shops" ) {
+			return t( "prototypeOrganisationContext" );
+		}
+
+		return t( "prototypeContext" );
+	}
+
+	return shopId ? t( "shopContext", { shopId: shopId.slice( 0, 8 ) } ) : null;
+}
+
 function isCurrentPath( pathname: string, href: string ) {
-	if ( href === "/shops" ) {
+	if ( href === "/shops" || href === "/foundation-preview" ) {
 		return pathname === href;
 	}
 
@@ -109,46 +150,54 @@ export function AppShell( { children }: AppShellProperties ) {
 	const t = useTranslations( "navigation" );
 	const [compact, setCompact] = useState( false );
 	const shopId = pathname.match( /^\/shops\/([0-9a-f-]{36})(?:\/|$)/i )?.[1] ?? null;
-	const navigation = navigationFor( shopId, t );
+	const navigation = applicationNavigation( pathname, shopId, t );
+	const context = routeContext( pathname, shopId, t );
+	const navigationHidden = pathname === "/foundation-preview/shops";
 
 	return (
-		<div className={`app-frame${compact ? " sidebar-compact" : ""}`}>
+		<div
+			className={`app-frame${compact ? " sidebar-compact" : ""}${navigationHidden ? " navigation-hidden" : ""}`}
+		>
 			<a className="skip-link" href="#main-content">
 				{t( "skipToContent" )}
 			</a>
-			<aside className="desktop-sidebar" aria-label={t( "applicationNavigation" )}>
-				<Brand />
-				<nav className="sidebar-nav">
-					{navigation.map( ( { href, label, icon: Icon } ) => (
-						<Link
-							className="nav-link"
-							data-current={isCurrentPath( pathname, href ) || undefined}
-							href={href}
-							key={href}
-						>
-							<Icon size={19} aria-hidden="true" />
-							<span className="nav-label">{label}</span>
-						</Link>
-					) )}
-				</nav>
-				<button
-					className="sidebar-toggle"
-					type="button"
-					aria-label={compact ? t( "expandNavigation" ) : t( "compactNavigation" )}
-					onClick={() => setCompact( ( current ) => !current )}
-				>
-					{compact ? <ChevronLast size={19} /> : <ChevronFirst size={19} />}
-					<span className="nav-label">{t( "compact" )}</span>
-				</button>
-			</aside>
+			{navigationHidden ? null : (
+				<aside className="desktop-sidebar" aria-label={t( "applicationNavigation" )}>
+					<Brand />
+					<nav className="sidebar-nav">
+						{navigation.map( ( { href, label, icon: Icon } ) => (
+							<Link
+								className="nav-link"
+								data-current={isCurrentPath( pathname, href ) || undefined}
+								href={href}
+								key={href}
+							>
+								<Icon size={19} aria-hidden="true" />
+								<span className="nav-label">{label}</span>
+							</Link>
+						) )}
+					</nav>
+					<button
+						className="sidebar-toggle"
+						type="button"
+						aria-label={compact ? t( "expandNavigation" ) : t( "compactNavigation" )}
+						onClick={() => setCompact( ( current ) => !current )}
+					>
+						{compact ? <ChevronLast size={19} /> : <ChevronFirst size={19} />}
+						<span className="nav-label">{t( "compact" )}</span>
+					</button>
+				</aside>
+			)}
 
 			<div className="main-frame">
 				<header className="top-bar">
 					<Brand />
-					{shopId ? (
-						<span className="route-context">
-							{t( "shopContext", { shopId: shopId.slice( 0, 8 ) } )}
-						</span>
+					{context ? pathname.startsWith( "/foundation-preview" ) ? (
+						<Link className="route-context" href="/foundation-preview/shops">
+							{context}
+						</Link>
+					) : (
+						<span className="route-context">{context}</span>
 					) : null}
 					<ThemeToggle />
 				</header>
@@ -157,14 +206,20 @@ export function AppShell( { children }: AppShellProperties ) {
 				</main>
 			</div>
 
-			<nav className="mobile-nav" aria-label={t( "primaryNavigation" )}>
-				{navigation.map( ( { href, label, icon: Icon } ) => (
-					<Link data-current={isCurrentPath( pathname, href ) || undefined} href={href} key={href}>
-						<Icon size={19} aria-hidden="true" />
-						<span>{label}</span>
-					</Link>
-				) )}
-			</nav>
+			{navigationHidden ? null : (
+				<nav className="mobile-nav" aria-label={t( "primaryNavigation" )}>
+					{navigation.map( ( { href, label, icon: Icon } ) => (
+						<Link
+							data-current={isCurrentPath( pathname, href ) || undefined}
+							href={href}
+							key={href}
+						>
+							<Icon size={19} aria-hidden="true" />
+							<span>{label}</span>
+						</Link>
+					) )}
+				</nav>
+			)}
 		</div>
 	);
 }

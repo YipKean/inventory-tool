@@ -14,7 +14,7 @@ Cloudflare-ready, multi-shop inventory tooling for small food and beverage teams
 2. Run `pnpm install`.
 3. Run `pnpm db:up`.
 4. Run `pnpm db:migrate` after the database is healthy.
-5. Run `pnpm dev` and open `http://localhost:3000`.
+5. Run `pnpm dev` and open `http://localhost:3000`. A phone on the same local network can use the computer's `192.168.1.x:3000` address; that development subnet is allowed to load Next.js client assets.
 
 The compose initialization creates separate migration and runtime roles. Gate 2 migrations add the application schema, column-scoped runtime mutation grants, and forced RLS before application data access is enabled. Production adapters expose scoped transaction callbacks instead of raw pools or database handles. Never reuse local credentials outside local development.
 

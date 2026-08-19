@@ -189,7 +189,7 @@ export function ScratchCalculator( {
 											: formatMoney( lineResult?.cost ?? "0" )}
 									</strong>
 									<button
-										className="icon-button"
+										className="icon-button danger"
 										type="button"
 										aria-label={t( "removeLine", { number: index + 1 } )}
 										onClick={() => removeLine( row.rowId )}

@@ -91,6 +91,14 @@ Each gate is inspected and verified before dependent work begins. Live Neon Auth
 - Defer polished UI work until the module's behavior and terminology have been approved through the simple testing surface.
 - Keep shared schema or platform changes scoped to the module that requires them.
 
+## Design Workflow
+
+- Open Design: skipped
+- Mode: none
+- Direction: Operational ledger prototype for overview, stock detail, and receiving
+- Artifact: `/foundation-preview`
+- Revisit: explicit redesign
+
 ## Implemented foundation status
 
 - Gate 1 establishes the project/runtime scaffold and local delivery tooling.

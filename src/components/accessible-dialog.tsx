@@ -5,12 +5,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function AccessibleDialog( {
 	triggerLabel,
+	triggerClassName = "button secondary",
 	title,
 	description,
 	closeLabel,
 	children,
 }: Readonly<{
 	triggerLabel: string;
+	triggerClassName?: string;
 	title: string;
 	description: string;
 	closeLabel: string;
@@ -68,7 +70,7 @@ export function AccessibleDialog( {
 	return (
 		<>
 			<button
-				className="button secondary"
+				className={triggerClassName}
 				type="button"
 				ref={trigger}
 				onClick={() => setOpen( true )}

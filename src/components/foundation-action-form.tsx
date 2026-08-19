@@ -442,7 +442,7 @@ function ActionButtons( {
 			</button>
 			{kind === "item" ? (
 				<button
-					className="button secondary"
+					className="button danger"
 					disabled={pending}
 					name="intent"
 					value="catalog.archive"
@@ -462,7 +462,7 @@ function ActionButtons( {
 						{labels.post}
 					</button>
 					<button
-						className="button secondary"
+						className="button danger"
 						disabled={pending}
 						formNoValidate
 						name="intent"
