@@ -63,3 +63,13 @@ Verification evidence and any remaining limitations are reported at the end of t
 - Limited each initial module UI to the surface needed for behavioral testing; polished UI follows approval of the workflow and terminology.
 - Adopted the shared ESLint conventions, including tab indentation and spaces inside parentheses.
 - Assigned JavaScript and TypeScript formatting to ESLint so Prettier cannot remove the required parenthesis spacing.
+
+## 2026-08-23 — Production batches
+
+- Added one-output production drafts with exact entered-unit snapshots, active same-shop validation, unique inputs, and output/input separation.
+- Added `produceStock` for owners and assigned managers or staff, with forced-RLS production tables, narrow runtime grants, composite references, and administrator-resistant posted immutability guards.
+- Added the inventory ledger's narrow material-transfer posting path: organization idempotency is claimed first, all affected balances lock in stable order, exact weighted input value moves into actual output yield, and the complete batch posts atomically.
+- Added production list, new, and detail routes, a dedicated structured Server Action, overview daily-work entry, current-cost review, dynamic touch-first input lines, and read-only posted detail without changing the five-item navigation.
+- Added `/foundation-preview/production` as a labelled no-persistence fixture and verified its dynamic rows, estimate, errors, keyboard sequence, touch targets, and overflow at 390×844, 820×1180, and 1440×900.
+- Fixed the local PostgreSQL init script's Windows checkout contract with an LF rule so clean containers create the restricted migration and runtime roles reliably.
+- Applied the forward migration to a clean local database and verified production RLS, draft lifecycle, exact conservation and blending, shortage and unknown-cost rollback, concurrent retries, conflicts, and immutability through the runtime role.

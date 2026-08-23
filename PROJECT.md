@@ -2,7 +2,7 @@
 
 ## Product intent
 
-Stock Tooling is an invitation-only, multi-shop inventory application for small food and beverage operators in Malaysia. It gives shop teams an exact, auditable view of ingredient stock, receipts, stocktake adjustments, and current weighted costs without coupling the first release to point-of-sale or recipe production workflows.
+Stock Tooling is an invitation-only, multi-shop inventory application for small food and beverage operators in Malaysia. It gives shop teams an exact, auditable view of ingredient stock, receipts, production batches, stocktake adjustments, and current weighted costs without coupling the first release to point-of-sale or recipe workflows.
 
 The product is designed for touch-first daily use, exact inventory accounting, explicit shop context, and deployment to Cloudflare Workers with Neon providing identity and PostgreSQL.
 
@@ -26,7 +26,7 @@ The Foundation milestone includes:
 
 The following are deliberately deferred and must not be inferred from Foundation interfaces:
 
-- prepared inventory or production batches;
+- recipes, production templates, scheduling, byproducts, labour, and overhead allocation;
 - expiry and lot tracking;
 - saved products and recipes;
 - point-of-sale and offline sales;
@@ -42,6 +42,7 @@ The following are deliberately deferred and must not be inferred from Foundation
 | Manage shops, invitations, and assignments |   Yes |               No |             No |
 | Manage assigned-shop catalog               |   Yes |              Yes |             No |
 | Receive stock                              |   Yes |              Yes |            Yes |
+| Produce stock                              |   Yes |              Yes |            Yes |
 | Clone or archive stock items               |   Yes |              Yes |             No |
 | Enter stocktake counts                     |   Yes |              Yes |            Yes |
 | Finalize stocktakes                        |   Yes |              Yes |             No |
@@ -55,6 +56,8 @@ Every application query and mutation must derive authorization from application-
 - Quantities and monetary values remain decimal strings across application boundaries and PostgreSQL `numeric` values at rest.
 - Canonical quantities use grams, millilitres, or each. Input units must match the stock item's dimension.
 - A posting command is atomic, idempotent, audited, and serialized for all affected item balances in stable item order.
+- A posted production batch consumes inputs at locked current weighted costs and transfers their combined material value into one actual output yield.
+- Production drafts remain editable and deletable; posted batches and lines are immutable and corrections use compensating stocktakes.
 - Foundation posting commands cannot create negative balances.
 - A balance can be rebuilt solely from immutable movement data.
 - A stocktake finalization fails as a whole when any captured balance version is stale.
@@ -81,6 +84,7 @@ Every application query and mutation must derive authorization from application-
 3. Catalog, immutable ledger, balance concurrency, and weighted costing.
 4. Receipts, cloning, stocktakes, and stock-status queries.
 5. Scratch calculator, responsive business UI, accessibility, and final integration.
+6. Production batches with exact material-value transfer, draft review, immutable posting, and responsive acceptance coverage.
 
 Each gate is inspected and verified before dependent work begins. Live Neon Auth, Neon database, and Cloudflare smoke tests require user-provided credentials and remain separate production-readiness checks.
 
@@ -95,7 +99,7 @@ Each gate is inspected and verified before dependent work begins. Live Neon Auth
 
 - Open Design: skipped
 - Mode: none
-- Direction: Operational ledger prototype for overview, stock detail, and receiving
+- Direction: Operational ledger prototype for overview, stock detail, receiving, and production
 - Artifact: `/foundation-preview`
 - Revisit: explicit redesign
 
@@ -106,6 +110,7 @@ Each gate is inspected and verified before dependent work begins. Live Neon Auth
 - Gate 3 implements canonical units, shop-owned catalog items, immutable inventory facts, idempotent serialized posting, exact weighted balances, and full movement replay.
 - Gate 4 implements exact receipt documents, independent clone provenance with confirmed openings, versioned stocktakes, and invoker-safe derived stock status.
 - Gate 5 implements the exact read-only scratch calculator, en-MY formatting boundary, translated responsive route surfaces, dark/light/system themes, accessible interaction primitives, and exact-viewport UI acceptance coverage.
+- Gate 6 implements production-batch drafts, assigned-role production permission, exact locked-cost material transfer, immutable idempotent posting, dedicated production routes and Server Action, and a no-persistence acceptance fixture.
 - The official Neon Auth Next server adapter owns auth handling, sign-in/out, and verified-email session lookup when provider configuration is present. Application membership remains the admission authority.
 - Approved routes load RLS-filtered data and invoke existing services through thin authenticated Server Actions; without credentials they stay visibly provider-gated. The preview remains a no-persistence fixture.
 - Local setup never overwrites an existing `.env.local`; the repeatable demo seed runs through the runtime role and scoped services.

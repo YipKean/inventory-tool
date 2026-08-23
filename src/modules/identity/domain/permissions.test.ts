@@ -18,16 +18,20 @@ describe( "role permissions", () => {
 	it( "allows owners to manage the organization and every shop", () => {
 		expect( actorCan( actor( "owner" ), "manageUsers" ) ).toBe( true );
 		expect( actorCan( actor( "owner" ), "manageCatalog", otherShopId ) ).toBe( true );
+		expect( actorCan( actor( "owner" ), "produceStock", otherShopId ) ).toBe( true );
 	} );
 
 	it( "limits managers to assigned-shop operational management", () => {
 		expect( actorCan( actor( "manager" ), "manageUsers" ) ).toBe( false );
 		expect( actorCan( actor( "manager" ), "finalizeStocktake", assignedShopId ) ).toBe( true );
+		expect( actorCan( actor( "manager" ), "produceStock", assignedShopId ) ).toBe( true );
 		expect( actorCan( actor( "manager" ), "finalizeStocktake", otherShopId ) ).toBe( false );
 	} );
 
-	it( "limits staff to receiving, counting, viewing, and costing", () => {
+	it( "limits staff to assigned-shop daily work", () => {
 		expect( actorCan( actor( "staff" ), "receiveStock", assignedShopId ) ).toBe( true );
+		expect( actorCan( actor( "staff" ), "produceStock", assignedShopId ) ).toBe( true );
+		expect( actorCan( actor( "staff" ), "produceStock", otherShopId ) ).toBe( false );
 		expect( actorCan( actor( "staff" ), "enterStocktakeCount", assignedShopId ) ).toBe( true );
 		expect( actorCan( actor( "staff" ), "viewInventory", assignedShopId ) ).toBe( true );
 		expect( actorCan( actor( "staff" ), "useCosting", assignedShopId ) ).toBe( true );

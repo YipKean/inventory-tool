@@ -19,6 +19,7 @@ import {
 export const appRole = pgEnum( "app_role", ["owner", "manager", "staff"] );
 export const inventoryDimension = pgEnum( "inventory_dimension", ["mass", "volume", "count"] );
 export const idempotencyStatus = pgEnum( "idempotency_status", ["claimed", "completed"] );
+export const productionBatchState = pgEnum( "production_batch_state", ["draft", "posted"] );
 export const receiptState = pgEnum( "receipt_state", ["draft", "posted"] );
 export const stocktakeState = pgEnum( "stocktake_state", ["draft", "finalized"] );
 export const stocktakeType = pgEnum( "stocktake_type", ["cycle", "full"] );
@@ -1089,6 +1090,182 @@ export const stocktakeLines = pgTable(
 				and not ${table.valuationConfirmed}
 			)`,
 		),
+	],
+);
+
+export const productionBatches = pgTable(
+	"production_batches",
+	{
+		id: uuid( "id" ).primaryKey().defaultRandom(),
+		organizationId: uuid( "organization_id" ).notNull(),
+		shopId: uuid( "shop_id" ).notNull(),
+		state: productionBatchState( "state" ).notNull().default( "draft" ),
+		outputStockItemId: uuid( "output_stock_item_id" ).notNull(),
+		outputDimension: inventoryDimension( "output_dimension" ).notNull(),
+		outputQuantity: numeric( "output_quantity", {
+			precision: 24,
+			scale: 6,
+			mode: "string",
+		} ).notNull(),
+		outputUnitCode: text( "output_unit_code" ).notNull(),
+		outputBaseQuantity: numeric( "output_base_quantity", {
+			precision: 24,
+			scale: 6,
+			mode: "string",
+		} ).notNull(),
+		notes: text( "notes" ),
+		producedAt: timestamp( "produced_at", { withTimezone: true, precision: 3 } ).notNull(),
+		createdByUserId: uuid( "created_by_user_id" )
+			.notNull()
+			.references( () => appUsers.id, { onDelete: "restrict" } ),
+		postedByUserId: uuid( "posted_by_user_id" ).references( () => appUsers.id, {
+			onDelete: "restrict",
+		} ),
+		postedAt: timestamp( "posted_at", { withTimezone: true, precision: 3 } ),
+		postingCommandId: uuid( "posting_command_id" ),
+		postingIdempotencyKey: text( "posting_idempotency_key" ),
+		inventoryTransactionId: uuid( "inventory_transaction_id" ),
+		createdAt: timestamp( "created_at", { withTimezone: true, precision: 3 } ).notNull().defaultNow(),
+		updatedAt: timestamp( "updated_at", { withTimezone: true, precision: 3 } ).notNull().defaultNow(),
+	},
+	( table ) => [
+		foreignKey( {
+			columns: [table.organizationId, table.shopId],
+			foreignColumns: [shops.organizationId, shops.id],
+			name: "production_batches_shop_organization_fk",
+		} ).onDelete( "restrict" ),
+		foreignKey( {
+			columns: [
+				table.organizationId,
+				table.shopId,
+				table.outputStockItemId,
+				table.outputDimension,
+			],
+			foreignColumns: [
+				stockItems.organizationId,
+				stockItems.shopId,
+				stockItems.id,
+				stockItems.dimension,
+			],
+			name: "production_batches_output_item_dimension_fk",
+		} ).onDelete( "restrict" ),
+		foreignKey( {
+			columns: [table.outputUnitCode, table.outputDimension],
+			foreignColumns: [units.code, units.dimension],
+			name: "production_batches_output_unit_dimension_fk",
+		} ).onDelete( "restrict" ),
+		foreignKey( {
+			columns: [
+				table.organizationId,
+				table.shopId,
+				table.inventoryTransactionId,
+				table.postingCommandId,
+				table.postingIdempotencyKey,
+			],
+			foreignColumns: [
+				inventoryTransactions.organizationId,
+				inventoryTransactions.shopId,
+				inventoryTransactions.id,
+				inventoryTransactions.commandId,
+				inventoryTransactions.idempotencyKey,
+			],
+			name: "production_batches_inventory_transaction_fk",
+		} ).onDelete( "restrict" ),
+		uniqueIndex( "production_batches_organization_shop_id_unique" ).on(
+			table.organizationId,
+			table.shopId,
+			table.id,
+		),
+		index( "production_batches_shop_produced_index" ).on(
+			table.organizationId,
+			table.shopId,
+			table.producedAt,
+		),
+		check( "production_batches_output_quantity_positive", sql`${table.outputQuantity} > 0` ),
+		check(
+			"production_batches_output_base_quantity_positive",
+			sql`${table.outputBaseQuantity} > 0`,
+		),
+		check(
+			"production_batches_notes_not_blank",
+			sql`${table.notes} is null or length(btrim(${table.notes})) > 0`,
+		),
+		check(
+			"production_batches_state_contract",
+			sql`(
+				${table.state} = 'draft'
+				and ${table.postedByUserId} is null
+				and ${table.postedAt} is null
+				and ${table.postingCommandId} is null
+				and ${table.postingIdempotencyKey} is null
+				and ${table.inventoryTransactionId} is null
+			) or (
+				${table.state} = 'posted'
+				and ${table.postedByUserId} is not null
+				and ${table.postedAt} is not null
+				and ${table.postingCommandId} is not null
+				and ${table.postingIdempotencyKey} is not null
+				and ${table.inventoryTransactionId} is not null
+			)`,
+		),
+	],
+);
+
+export const productionBatchInputs = pgTable(
+	"production_batch_inputs",
+	{
+		id: uuid( "id" ).primaryKey().defaultRandom(),
+		organizationId: uuid( "organization_id" ).notNull(),
+		shopId: uuid( "shop_id" ).notNull(),
+		productionBatchId: uuid( "production_batch_id" ).notNull(),
+		stockItemId: uuid( "stock_item_id" ).notNull(),
+		dimension: inventoryDimension( "dimension" ).notNull(),
+		quantity: numeric( "quantity", { precision: 24, scale: 6, mode: "string" } ).notNull(),
+		unitCode: text( "unit_code" ).notNull(),
+		baseQuantity: numeric( "base_quantity", {
+			precision: 24,
+			scale: 6,
+			mode: "string",
+		} ).notNull(),
+		createdAt: timestamp( "created_at", { withTimezone: true, precision: 3 } ).notNull().defaultNow(),
+		updatedAt: timestamp( "updated_at", { withTimezone: true, precision: 3 } ).notNull().defaultNow(),
+	},
+	( table ) => [
+		foreignKey( {
+			columns: [table.organizationId, table.shopId, table.productionBatchId],
+			foreignColumns: [
+				productionBatches.organizationId,
+				productionBatches.shopId,
+				productionBatches.id,
+			],
+			name: "production_batch_inputs_batch_identity_fk",
+		} ).onDelete( "cascade" ),
+		foreignKey( {
+			columns: [table.organizationId, table.shopId, table.stockItemId, table.dimension],
+			foreignColumns: [
+				stockItems.organizationId,
+				stockItems.shopId,
+				stockItems.id,
+				stockItems.dimension,
+			],
+			name: "production_batch_inputs_item_dimension_fk",
+		} ).onDelete( "restrict" ),
+		foreignKey( {
+			columns: [table.unitCode, table.dimension],
+			foreignColumns: [units.code, units.dimension],
+			name: "production_batch_inputs_unit_dimension_fk",
+		} ).onDelete( "restrict" ),
+		uniqueIndex( "production_batch_inputs_batch_item_unique" ).on(
+			table.productionBatchId,
+			table.stockItemId,
+		),
+		index( "production_batch_inputs_shop_item_index" ).on(
+			table.organizationId,
+			table.shopId,
+			table.stockItemId,
+		),
+		check( "production_batch_inputs_quantity_positive", sql`${table.quantity} > 0` ),
+		check( "production_batch_inputs_base_quantity_positive", sql`${table.baseQuantity} > 0` ),
 	],
 );
 

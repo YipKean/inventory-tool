@@ -11,6 +11,7 @@ import {
 	CircleAlert,
 	ClipboardCheck,
 	Clock3,
+	Factory,
 	Info,
 	PackagePlus,
 	ReceiptText,
@@ -37,6 +38,7 @@ export type FoundationPrototypeView =
 	| "stock"
 	| "item"
 	| "receive"
+	| "production"
 	| "count"
 	| "cost";
 
@@ -450,6 +452,10 @@ function Overview() {
 				description={t( "overview.description" )}
 				actions={
 					<>
+						<Link className="button secondary" href="/foundation-preview/production">
+							<Factory size={18} aria-hidden="true" />
+							{t( "produceStock" )}
+						</Link>
 						<Link className="button" href="/foundation-preview/receive">
 							<PackagePlus size={18} aria-hidden="true" />
 							{t( "receiveStock" )}
@@ -860,6 +866,220 @@ function Receive() {
 	);
 }
 
+type ProductionPreviewLine = Readonly<{ key: number; itemId: string; quantity: string; unit: string }>;
+
+const productionInputs = [
+	{ id: "black-tea", name: "Black tea", cost: "0.026" },
+	{ id: "sugar", name: "Sugar", cost: "0.006" },
+	{ id: "creamer", name: "Creamer", cost: "0.006" },
+] as const;
+
+function productionPreviewEstimate(
+	lines: readonly ProductionPreviewLine[],
+	yieldQuantity: string,
+	yieldUnit: string,
+) {
+	try {
+		if ( new Set( lines.map( ( line ) => line.itemId ) ).size !== lines.length ) {
+			return null;
+		}
+
+		let value = parseMoney( "0" );
+
+		for ( const line of lines ) {
+			const item = productionInputs.find( ( candidate ) => candidate.id === line.itemId );
+
+			if ( !item ) {
+				return null;
+			}
+
+			const quantity = parseQuantity( line.quantity, { allowZero: false } );
+			const baseQuantity = line.unit === "kg" ? quantity.mul( 1_000 ) : quantity;
+			value = value.add( baseQuantity.mul( item.cost ) );
+		}
+
+		const output = parseQuantity( yieldQuantity, { allowZero: false } );
+		const outputBase = yieldUnit === "L" ? output.mul( 1_000 ) : output;
+
+		return {
+			value: formatMoney( serializeMoney( value ) ),
+			unitCost: `${formatMoney( serializePlainDecimal( value.div( outputBase ) ), 6 )} / ml`,
+		};
+	} catch {
+		return null;
+	}
+}
+
+function ProductionPreview() {
+	const t = useTranslations( "prototype" );
+	const [lines, setLines] = useState<readonly ProductionPreviewLine[]>( [
+		{ key: 0, itemId: "black-tea", quantity: "120", unit: "g" },
+		{ key: 1, itemId: "sugar", quantity: "300", unit: "g" },
+	] );
+	const [yieldQuantity, setYieldQuantity] = useState( "1800" );
+	const [yieldUnit, setYieldUnit] = useState( "ml" );
+	const [reviewed, setReviewed] = useState( false );
+	const estimate = useMemo(
+		() => productionPreviewEstimate( lines, yieldQuantity, yieldUnit ),
+		[lines, yieldQuantity, yieldUnit],
+	);
+	const changeLine = ( key: number, update: Partial<ProductionPreviewLine> ) => {
+		setReviewed( false );
+		setLines( ( current ) =>
+			current.map( ( line ) => line.key === key ? { ...line, ...update } : line ),
+		);
+	};
+	const addLine = () => {
+		const item = productionInputs.find(
+			( candidate ) => !lines.some( ( line ) => line.itemId === candidate.id ),
+		);
+
+		if ( !item ) {
+			return;
+		}
+
+		setReviewed( false );
+		setLines( ( current ) => [
+			...current,
+			{ key: Math.max( ...current.map( ( line ) => line.key ) ) + 1, itemId: item.id, quantity: "1", unit: "g" },
+		] );
+	};
+
+	return (
+		<>
+			<PrototypeHeader
+				eyebrow={t( "production.eyebrow" )}
+				title={t( "production.title" )}
+				description={t( "production.description" )}
+			/>
+			<form
+				className="production-form"
+				onSubmit={( event ) => {
+					event.preventDefault();
+					setReviewed( true );
+				}}
+			>
+				<div className="production-fields two-columns">
+					<label>
+						<span>{t( "production.producedAt" )}</span>
+						<input defaultValue="2026-08-23T09:30" type="datetime-local" />
+					</label>
+					<label>
+						<span>{t( "production.notes" )}</span>
+						<input defaultValue="Morning service batch" />
+					</label>
+				</div>
+
+				<fieldset className="production-output">
+					<legend>{t( "production.output" )}</legend>
+					<div className="production-fields">
+						<label className="wide-field">
+							<span>{t( "itemLabel" )}</span>
+							<select defaultValue="tea-concentrate">
+								<option value="tea-concentrate">Tea concentrate</option>
+							</select>
+						</label>
+						<label>
+							<span>{t( "production.actualYield" )}</span>
+							<input
+								inputMode="decimal"
+								min="0.000001"
+								required
+								step="any"
+								type="number"
+								value={yieldQuantity}
+								onChange={( event ) => {
+									setReviewed( false );
+									setYieldQuantity( event.target.value );
+								}}
+							/>
+						</label>
+						<label>
+							<span>{t( "production.unit" )}</span>
+							<select
+								value={yieldUnit}
+								onChange={( event ) => {
+									setReviewed( false );
+									setYieldUnit( event.target.value );
+								}}
+							>
+								<option value="ml">ml</option>
+								<option value="L">L</option>
+							</select>
+						</label>
+					</div>
+				</fieldset>
+
+				<fieldset className="production-inputs">
+					<legend>{t( "production.inputs" )}</legend>
+					{lines.map( ( line, index ) => (
+						<div className="production-input-row" key={line.key}>
+							<label className="wide-field">
+								<span>{t( "production.inputNumber", { number: index + 1 } )}</span>
+								<select
+									value={line.itemId}
+									onChange={( event ) => changeLine( line.key, { itemId: event.target.value } )}
+								>
+									{productionInputs.map( ( item ) => <option key={item.id} value={item.id}>{item.name}</option> )}
+								</select>
+							</label>
+							<label>
+								<span>{t( "production.quantityUsed" )}</span>
+								<input
+									inputMode="decimal"
+									min="0.000001"
+									required
+									step="any"
+									type="number"
+									value={line.quantity}
+									onChange={( event ) => changeLine( line.key, { quantity: event.target.value } )}
+								/>
+							</label>
+							<label>
+								<span>{t( "production.unit" )}</span>
+								<select value={line.unit} onChange={( event ) => changeLine( line.key, { unit: event.target.value } )}>
+									<option value="g">g</option>
+									<option value="kg">kg</option>
+								</select>
+							</label>
+							<button
+								className="button danger"
+								disabled={lines.length === 1}
+								type="button"
+								onClick={() => {
+									setReviewed( false );
+									setLines( ( current ) => current.filter( ( candidate ) => candidate.key !== line.key ) );
+								}}
+							>
+								{t( "production.remove" )}
+							</button>
+						</div>
+					) )}
+					<button className="button secondary" disabled={lines.length === productionInputs.length} type="button" onClick={addLine}>
+						{t( "production.addInput" )}
+					</button>
+				</fieldset>
+
+				<aside className="production-estimate" aria-live="polite">
+					<div><span>{t( "production.materialValue" )}</span><strong>{estimate?.value ?? "—"}</strong></div>
+					<div><span>{t( "production.outputCost" )}</span><strong>{estimate?.unitCost ?? "—"}</strong></div>
+					<p>{t( "production.estimateNote" )}</p>
+				</aside>
+				{!estimate ? <p className="field-error" role="alert">{t( "production.invalid" )}</p> : null}
+
+				{reviewed ? (
+					<div className="receipt-reviewed" role="status">
+						<CheckCircle2 size={18} aria-hidden="true" />
+						<div><strong>{t( "production.reviewedTitle" )}</strong><span>{t( "production.reviewedDescription" )}</span></div>
+					</div>
+				) : null}
+				<button className="button" disabled={!estimate} type="submit">{t( "production.reviewAction" )}</button>
+				<p className="receipt-disclaimer">{t( "production.noPersistence" )}</p>
+			</form>
+		</>
+	);
+}
+
 type StocktakeVariance = Readonly<{
 	name: string;
 	expected: string;
@@ -1064,6 +1284,8 @@ export function FoundationPrototype( {
 		content = <ItemDetail itemId={itemId} />;
 	} else if ( view === "receive" ) {
 		content = <Receive />;
+	} else if ( view === "production" ) {
+		content = <ProductionPreview />;
 	} else if ( view === "count" ) {
 		content = <StocktakeReview />;
 	} else if ( view === "cost" ) {

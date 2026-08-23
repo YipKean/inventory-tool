@@ -29,6 +29,13 @@
 			"when": 1786489904518,
 			"tag": "0003_gate4_workflows",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "7",
+			"when": 1787470893433,
+			"tag": "0004_closed_cloak",
+			"breakpoints": true
 		}
 	]
 }

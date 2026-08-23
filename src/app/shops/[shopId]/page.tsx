@@ -14,5 +14,11 @@ export default async function ShopContextPage( { params }: ShopContextPageProper
 		notFound();
 	}
 
-	return <TranslatedBoundaryPage pageKey="overview" shopId={shopId.data} />;
+	return (
+		<TranslatedBoundaryPage
+			pageKey="overview"
+			shopId={shopId.data}
+			actionHref={`/shops/${shopId.data}/production`}
+		/>
+	);
 }

@@ -1,18 +1,24 @@
 import {
+	fingerprintMaterialTransferPostingCommand,
 	fingerprintPostingCommand,
+	normalizeMaterialTransferPostingCommand,
 	normalizePostingCommand,
 	normalizeStocktakePostingCommand,
 	type InventoryPostingCommand,
+	type MaterialTransferPostingCommand,
 	type NormalizedInventoryPostingCommand,
 	type StocktakeInventoryPostingCommand,
 } from "@/modules/inventory/domain/posting";
+import { applyMaterialTransfer } from "@/modules/inventory/domain/material-transfer";
 import {
 	applyInventoryDelta,
+	type ValuedMovement,
 	type InventoryBalanceState,
 } from "@/modules/inventory/domain/valuation";
 import {
 	assertActorCan,
 	type ActorAuthorizationContext,
+	type Permission,
 } from "@/modules/identity/domain/permissions";
 import type { ScopedTransaction } from "@/platform/db/scoped-transaction";
 
@@ -77,7 +83,10 @@ function isUniqueViolation( error: unknown ) {
 async function claimIdempotency(
 	transaction: ScopedTransaction,
 	actor: ActorAuthorizationContext,
-	command: ReturnType<typeof normalizePostingCommand>,
+	command: Pick<
+		NormalizedInventoryPostingCommand,
+		"shopId" | "idempotencyKey" | "commandId"
+	>,
 	fingerprint: string,
 ) {
 	try {
@@ -124,6 +133,103 @@ async function claimIdempotency(
 	}
 
 	return null;
+}
+
+type ValuedPostingLine = Readonly<{
+	stockItemId: string;
+	sequence: number;
+	previousVersion: number;
+	valued: ValuedMovement;
+}>;
+
+function balanceState( current: LockedInventoryBalance ): InventoryBalanceState {
+	return {
+		quantity: current.quantity,
+		inventoryValue: current.inventory_value,
+		averageUnitCost: current.average_unit_cost,
+		version: current.version,
+	};
+}
+
+function valueStandardLines(
+	command: NormalizedInventoryPostingCommand,
+	currentBalances: ReadonlyMap<string, LockedInventoryBalance>,
+): ValuedPostingLine[] {
+	return command.lines.map( ( line, sequence ) => {
+		const current = currentBalances.get( line.stockItemId );
+
+		if ( !current ) {
+			throw new PostingStockItemError();
+		}
+
+		return {
+			stockItemId: line.stockItemId,
+			sequence,
+			previousVersion: current.version,
+			valued: applyInventoryDelta(
+				balanceState( current ),
+				line.quantityDelta,
+				line.inventoryValueDelta,
+			),
+		};
+	} );
+}
+
+function valueMaterialTransferLines(
+	command: NormalizedInventoryPostingCommand,
+	currentBalances: ReadonlyMap<string, LockedInventoryBalance>,
+	outputStockItemId: string,
+): ValuedPostingLine[] {
+	const outputLine = command.lines.find( ( line ) => line.stockItemId === outputStockItemId );
+	const outputBalance = currentBalances.get( outputStockItemId );
+
+	if ( !outputLine || !outputBalance ) {
+		throw new PostingStockItemError();
+	}
+
+	const inputLines = command.lines.filter( ( line ) => line.stockItemId !== outputStockItemId );
+	const transfer = applyMaterialTransfer(
+		inputLines.map( ( line ) => {
+			const current = currentBalances.get( line.stockItemId );
+
+			if ( !current ) {
+				throw new PostingStockItemError();
+			}
+
+			return {
+				stockItemId: line.stockItemId,
+				quantity: line.quantityDelta.slice( 1 ),
+				balance: balanceState( current ),
+			};
+		} ),
+		{
+			stockItemId: outputLine.stockItemId,
+			quantity: outputLine.quantityDelta,
+			balance: balanceState( outputBalance ),
+		},
+	);
+	const inputValues = new Map(
+		transfer.inputs.map( ( line ) => [line.stockItemId, line.valued] ),
+	);
+
+	return command.lines.map( ( line, sequence ) => {
+		const current = currentBalances.get( line.stockItemId );
+		const valued =
+			line.stockItemId === outputStockItemId
+				? transfer.output.valued
+				: inputValues.get( line.stockItemId );
+
+		if ( !current || !valued ) {
+			throw new PostingStockItemError();
+		}
+
+		return {
+			stockItemId: line.stockItemId,
+			sequence,
+			previousVersion: current.version,
+			valued,
+		};
+	} );
 }
 
 export async function lockInventoryItems(
@@ -189,9 +295,11 @@ async function postNormalizedInventory(
 	transaction: ScopedTransaction,
 	actor: ActorAuthorizationContext,
 	command: NormalizedInventoryPostingCommand,
+	permission: Permission,
+	fingerprint: string,
+	materialOutputStockItemId?: string,
 ): Promise<InventoryPostingResult> {
-	assertActorCan( actor, "receiveStock", command.shopId );
-	const fingerprint = fingerprintPostingCommand( command );
+	assertActorCan( actor, permission, command.shopId );
 	const completed = await claimIdempotency( transaction, actor, command, fingerprint );
 
 	if ( completed ) {
@@ -205,27 +313,9 @@ async function postNormalizedInventory(
 		command.shopId,
 		stockItemIds,
 	);
-	const valuedLines = command.lines.map( ( line, sequence ) => {
-		const current = currentBalances.get( line.stockItemId );
-
-		if ( !current ) {
-			throw new PostingStockItemError();
-		}
-
-		const balance: InventoryBalanceState = {
-			quantity: current.quantity,
-			inventoryValue: current.inventory_value,
-			averageUnitCost: current.average_unit_cost,
-			version: current.version,
-		};
-
-		return {
-			stockItemId: line.stockItemId,
-			sequence,
-			previousVersion: current.version,
-			valued: applyInventoryDelta( balance, line.quantityDelta, line.inventoryValueDelta ),
-		};
-	} );
+	const valuedLines = materialOutputStockItemId
+		? valueMaterialTransferLines( command, currentBalances, materialOutputStockItemId )
+		: valueStandardLines( command, currentBalances );
 	const insertedTransaction = await transaction.query<{ id: string }>(
 		`INSERT INTO inventory_transactions (
 			organization_id,
@@ -368,7 +458,15 @@ export async function postInventory(
 	actor: ActorAuthorizationContext,
 	input: InventoryPostingCommand,
 ) {
-	return postNormalizedInventory( transaction, actor, normalizePostingCommand( input ) );
+	const command = normalizePostingCommand( input );
+
+	return postNormalizedInventory(
+		transaction,
+		actor,
+		command,
+		"receiveStock",
+		fingerprintPostingCommand( command ),
+	);
 }
 
 export async function postStocktakeInventory(
@@ -376,5 +474,50 @@ export async function postStocktakeInventory(
 	actor: ActorAuthorizationContext,
 	input: StocktakeInventoryPostingCommand,
 ) {
-	return postNormalizedInventory( transaction, actor, normalizeStocktakePostingCommand( input ) );
+	const command = normalizeStocktakePostingCommand( input );
+
+	return postNormalizedInventory(
+		transaction,
+		actor,
+		command,
+		"receiveStock",
+		fingerprintPostingCommand( command ),
+	);
+}
+
+export async function postMaterialTransferInventory(
+	transaction: ScopedTransaction,
+	actor: ActorAuthorizationContext,
+	input: MaterialTransferPostingCommand,
+) {
+	const transfer = normalizeMaterialTransferPostingCommand( input );
+	const command = normalizePostingCommand( {
+		commandId: transfer.commandId,
+		idempotencyKey: transfer.idempotencyKey,
+		shopId: transfer.shopId,
+		sourceType: transfer.sourceType,
+		sourceId: transfer.sourceId,
+		effectiveAt: transfer.effectiveAt,
+		lines: [
+			...transfer.inputs.map( ( line ) => ( {
+				stockItemId: line.stockItemId,
+				quantityDelta: `-${line.quantity}`,
+				inventoryValueDelta: null,
+			} ) ),
+			{
+				stockItemId: transfer.output.stockItemId,
+				quantityDelta: transfer.output.quantity,
+				inventoryValueDelta: "0",
+			},
+		],
+	} );
+
+	return postNormalizedInventory(
+		transaction,
+		actor,
+		command,
+		"produceStock",
+		fingerprintMaterialTransferPostingCommand( transfer ),
+		transfer.output.stockItemId,
+	);
 }

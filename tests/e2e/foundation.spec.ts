@@ -193,6 +193,41 @@ test( "reviews and locally finalises a stocktake", async ( { page } ) => {
 	await expect( page.getByRole( "button", { name: "Finalised locally" } ) ).toBeDisabled();
 } );
 
+test( "edits and reviews a no-persistence production batch", async ( { page } ) => {
+	await page.goto( "/foundation-preview/production" );
+	await expect( page.getByRole( "heading", { level: 1 } ) ).toHaveText(
+		"Turn today’s ingredients into prepared stock.",
+	);
+	await expect( page.getByText( "RM\u00a04.92" ) ).toBeVisible();
+	await expect( page.getByText( "RM\u00a00.002733 / ml" ) ).toBeVisible();
+	await page.getByRole( "button", { name: "Add input" } ).click();
+	await expect( page.getByText( "Input 3" ) ).toBeVisible();
+	await page.getByRole( "button", { name: "Remove" } ).last().click();
+	await expect( page.getByText( "Input 3" ) ).toBeHidden();
+
+	const yieldInput = page.getByRole( "spinbutton", { name: "Actual yield" } );
+	await yieldInput.fill( "0" );
+	await expect( page.locator( "p[role='alert']" ) ).toContainText( "positive quantities" );
+	await yieldInput.fill( "1800" );
+	await page.getByRole( "button", { name: "Review draft" } ).click();
+	await expect( page.getByText( "Draft ready for posting review" ) ).toBeVisible();
+
+	const hasOverflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+	);
+	expect( hasOverflow ).toBe( false );
+	const targets = page.locator( "form button:visible, form input:visible, form select:visible" );
+
+	for ( let index = 0; index < ( await targets.count() ); index += 1 ) {
+		const box = await targets.nth( index ).boundingBox();
+		expect( box?.height ?? 0 ).toBeGreaterThanOrEqual( 43.5 );
+	}
+
+	await yieldInput.focus();
+	await page.keyboard.press( "Tab" );
+	await expect( page.getByRole( "combobox", { name: "Unit" } ).first() ).toBeFocused();
+} );
+
 test( "renders locale punctuation without mojibake", async ( { page } ) => {
 	await expect( page.getByText( "Acceptance fixture · no persistence" ).first() ).toBeVisible();
 	await page.goto( "/" );

@@ -5,6 +5,7 @@ export type Permission =
 	| "manageUsers"
 	| "manageCatalog"
 	| "receiveStock"
+	| "produceStock"
 	| "cloneStockItem"
 	| "archiveStockItem"
 	| "enterStocktakeCount"
@@ -24,6 +25,7 @@ const organizationPermissions = new Set<Permission>( ["manageShops", "manageUser
 const shopPermissions = new Set<Permission>( [
 	"manageCatalog",
 	"receiveStock",
+	"produceStock",
 	"cloneStockItem",
 	"archiveStockItem",
 	"enterStocktakeCount",
@@ -37,6 +39,7 @@ export const rolePermissions: Readonly<Record<AppRole, ReadonlySet<Permission>>>
 	manager: new Set( [
 		"manageCatalog",
 		"receiveStock",
+		"produceStock",
 		"cloneStockItem",
 		"archiveStockItem",
 		"enterStocktakeCount",
@@ -44,7 +47,13 @@ export const rolePermissions: Readonly<Record<AppRole, ReadonlySet<Permission>>>
 		"viewInventory",
 		"useCosting",
 	] ),
-	staff: new Set( ["receiveStock", "enterStocktakeCount", "viewInventory", "useCosting"] ),
+	staff: new Set( [
+		"receiveStock",
+		"produceStock",
+		"enterStocktakeCount",
+		"viewInventory",
+		"useCosting",
+	] ),
 };
 
 export function actorCan(

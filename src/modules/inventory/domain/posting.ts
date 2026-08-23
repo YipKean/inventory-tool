@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+	ExactDecimal,
 	parseMoney,
 	parseQuantity,
 	serializeMoney,
@@ -27,7 +28,25 @@ export type StocktakeInventoryPostingCommand = Readonly<
 	Omit<InventoryPostingCommand, "sourceType">
 >;
 
+export type MaterialTransferPostingCommand = Readonly<{
+	commandId: string;
+	idempotencyKey: string;
+	shopId: string;
+	sourceType: string;
+	sourceId: string;
+	effectiveAt: string;
+	inputs: readonly Readonly<{
+		stockItemId: string;
+		quantity: DecimalString;
+	}>[];
+	output: Readonly<{
+		stockItemId: string;
+		quantity: DecimalString;
+	}>;
+}>;
+
 export type NormalizedInventoryPostingCommand = InventoryPostingCommand;
+export type NormalizedMaterialTransferPostingCommand = MaterialTransferPostingCommand;
 
 export class InvalidPostingCommandError extends Error {
 	readonly code = "invalid_posting_command";
@@ -128,8 +147,78 @@ export function normalizeStocktakePostingCommand( command: StocktakeInventoryPos
 	return normalizeCommand( { ...command, sourceType: "stocktake" }, true );
 }
 
-export function fingerprintPostingCommand( command: NormalizedInventoryPostingCommand ) {
-	const canonicalPayload = JSON.stringify( { version: 1, ...command } );
+export function normalizeMaterialTransferPostingCommand(
+	command: MaterialTransferPostingCommand,
+): NormalizedMaterialTransferPostingCommand {
+	if ( command.inputs.length === 0 ) {
+		throw new InvalidPostingCommandError( "A material transfer requires at least one input." );
+	}
 
-	return createHash( "sha256" ).update( canonicalPayload ).digest( "hex" );
+	const inputs = command.inputs
+		.map( ( line ) => ( {
+			stockItemId: assertUuid( line.stockItemId, "stockItemId" ),
+			quantity: serializeQuantity( parseQuantity( line.quantity, { allowZero: false } ) ),
+		} ) )
+		.sort( ( left, right ) => left.stockItemId.localeCompare( right.stockItemId ) );
+	const output = {
+		stockItemId: assertUuid( command.output.stockItemId, "stockItemId" ),
+		quantity: serializeQuantity( parseQuantity( command.output.quantity, { allowZero: false } ) ),
+	};
+
+	if ( new Set( inputs.map( ( line ) => line.stockItemId ) ).size !== inputs.length ) {
+		throw new InvalidPostingCommandError( "A material transfer can use each input only once." );
+	}
+
+	if ( inputs.some( ( line ) => line.stockItemId === output.stockItemId ) ) {
+		throw new InvalidPostingCommandError( "The material output must differ from every input." );
+	}
+
+	const normalized = normalizeCommand(
+		{
+			commandId: command.commandId,
+			idempotencyKey: command.idempotencyKey,
+			shopId: command.shopId,
+			sourceType: command.sourceType,
+			sourceId: command.sourceId,
+			effectiveAt: command.effectiveAt,
+			lines: [
+				...inputs.map( ( line ) => ( {
+					stockItemId: line.stockItemId,
+					quantityDelta: serializeQuantity( new ExactDecimal( line.quantity ).neg() ),
+					inventoryValueDelta: null,
+				} ) ),
+				{
+					stockItemId: output.stockItemId,
+					quantityDelta: output.quantity,
+					inventoryValueDelta: "0",
+				},
+			],
+		},
+		false,
+	);
+
+	return {
+		commandId: normalized.commandId,
+		idempotencyKey: normalized.idempotencyKey,
+		shopId: normalized.shopId,
+		sourceType: normalized.sourceType,
+		sourceId: normalized.sourceId,
+		effectiveAt: normalized.effectiveAt,
+		inputs,
+		output,
+	};
+}
+
+function fingerprintPayload( payload: object ) {
+	return createHash( "sha256" ).update( JSON.stringify( payload ) ).digest( "hex" );
+}
+
+export function fingerprintPostingCommand( command: NormalizedInventoryPostingCommand ) {
+	return fingerprintPayload( { version: 1, ...command } );
+}
+
+export function fingerprintMaterialTransferPostingCommand(
+	command: NormalizedMaterialTransferPostingCommand,
+) {
+	return fingerprintPayload( { version: 1, kind: "material_transfer", ...command } );
 }

@@ -12,6 +12,16 @@ import { assertBalanceProjectionMatchesReplay } from "@/modules/inventory/applic
 import { listStockStatus } from "@/modules/inventory/application/stock-status";
 import { PermissionDeniedError } from "@/modules/identity/domain/permissions";
 import {
+	createProductionBatchDraft,
+	deleteProductionBatchDraft,
+	getProductionBatch,
+	listProductionBatches,
+	postProductionBatch,
+	ProductionBatchDraftError,
+	ProductionBatchPostingConflictError,
+	updateProductionBatchDraft,
+} from "@/modules/production/application/batches";
+import {
 	createReceiptDraft,
 	deleteReceiptDraft,
 	postReceipt,
@@ -269,6 +279,8 @@ describe( "Gate 4 workflow contracts", () => {
 					"stock_item_clones",
 					"stocktakes",
 					"stocktake_lines",
+					"production_batches",
+					"production_batch_inputs",
 				],
 			],
 		);
@@ -288,6 +300,8 @@ describe( "Gate 4 workflow contracts", () => {
 					"stock_item_clones_immutable",
 					"stocktakes_guard",
 					"stocktake_lines_guard",
+					"production_batches_guard",
+					"production_batch_inputs_guard",
 				],
 			],
 		);
@@ -297,10 +311,19 @@ describe( "Gate 4 workflow contracts", () => {
 			 AND table_schema = 'public'
 			 AND table_name = ANY($1::text[])
 			 AND privilege_type = 'UPDATE'`,
-			[["stock_receipts", "stock_receipt_lines", "stocktakes", "stocktake_lines"]],
+			[
+				[
+					"stock_receipts",
+					"stock_receipt_lines",
+					"stocktakes",
+					"stocktake_lines",
+					"production_batches",
+					"production_batch_inputs",
+				],
+			],
 		);
 
-		expect( tables.rows ).toHaveLength( 5 );
+		expect( tables.rows ).toHaveLength( 7 );
 		expect(
 			tables.rows.every(
 				( table ) =>
@@ -310,7 +333,7 @@ describe( "Gate 4 workflow contracts", () => {
 			),
 		).toBe( true );
 		expect( view.rows[0].reloptions ).toContain( "security_invoker=true" );
-		expect( triggers.rows ).toHaveLength( 6 );
+		expect( triggers.rows ).toHaveLength( 8 );
 		expect( tableUpdates.rows ).toHaveLength( 0 );
 	} );
 
@@ -1107,6 +1130,232 @@ describe( "Gate 4 workflow contracts", () => {
 		await expect(
 			adminPool.query( "DELETE FROM stocktakes WHERE id = $1", [draft.stocktake.id] ),
 		).rejects.toMatchObject( { code: "55000" } );
+	} );
+
+	it( "moves exact current material value into actual yield and keeps posted batches immutable", async () => {
+		const firstInput = await createItem( seed.managerBoth, seed.shopOneId, "Production first" );
+		const secondInput = await createItem( seed.managerBoth, seed.shopOneId, "Production second" );
+		const output = await createItem( seed.managerBoth, seed.shopOneId, "Production output" );
+		await postOpening( seed.staff, seed.shopOneId, firstInput.id, "1000", "10" );
+		await postOpening( seed.staff, seed.shopOneId, secondInput.id, "500", "10" );
+		await postOpening( seed.staff, seed.shopOneId, output.id, "100", "4" );
+
+		const created = await runAs( seed.staff, ( { actor, transaction } ) =>
+			createProductionBatchDraft( transaction, actor, {
+				shopId: seed.shopOneId,
+				producedAt: "2026-08-23T02:30:00.000Z",
+				notes: "Morning batch",
+				output: { stockItemId: output.id, quantity: "0.5", unitCode: "kg" },
+				inputs: [
+					{ stockItemId: firstInput.id, quantity: "0.15", unitCode: "kg" },
+					{ stockItemId: secondInput.id, quantity: "0.1", unitCode: "kg" },
+				],
+			} ),
+		);
+		await runAs( seed.staff, ( { actor, transaction } ) =>
+			updateProductionBatchDraft( transaction, actor, {
+				shopId: seed.shopOneId,
+				productionBatchId: created.batch.id,
+				producedAt: "2026-08-23T02:30:00.000Z",
+				notes: "Actual morning batch",
+				output: { stockItemId: output.id, quantity: "0.5", unitCode: "kg" },
+				inputs: [
+					{ stockItemId: firstInput.id, quantity: "0.2", unitCode: "kg" },
+					{ stockItemId: secondInput.id, quantity: "0.1", unitCode: "kg" },
+				],
+			} ),
+		);
+		const draft = await runAs( seed.staff, ( { actor, transaction } ) =>
+			getProductionBatch( transaction, actor, seed.shopOneId, created.batch.id ),
+		);
+		expect( draft.estimate ).toMatchObject( { status: "ready", inventoryValue: "4" } );
+		expect( draft.inputs.map( ( line ) => line.base_quantity ).sort() ).toEqual( [
+			"100.000000",
+			"200.000000",
+		] );
+
+		const command = {
+			shopId: seed.shopOneId,
+			productionBatchId: created.batch.id,
+			commandId: randomUUID(),
+			idempotencyKey: `production:${randomUUID()}`,
+		};
+		const [firstPosting, retry] = await Promise.all( [
+			runAs( seed.staff, ( { actor, transaction } ) =>
+				postProductionBatch( transaction, actor, command ),
+			),
+			runAs( seed.staff, ( { actor, transaction } ) =>
+				postProductionBatch( transaction, actor, command ),
+			),
+		] );
+		expect( retry.posting.transactionId ).toBe( firstPosting.posting.transactionId );
+		await expect(
+			runAs( seed.staff, ( { actor, transaction } ) =>
+				postProductionBatch( transaction, actor, { ...command, commandId: randomUUID() } ),
+			),
+		).rejects.toBeInstanceOf( ProductionBatchPostingConflictError );
+
+		expect( await balance( firstInput.id ) ).toMatchObject( {
+			quantity: "800.000000",
+			inventory_value: "8.000000",
+		} );
+		expect( await balance( secondInput.id ) ).toMatchObject( {
+			quantity: "400.000000",
+			inventory_value: "8.000000",
+		} );
+		expect( await balance( output.id ) ).toMatchObject( {
+			quantity: "600.000000",
+			inventory_value: "8.000000",
+			average_unit_cost: "0.013333333333",
+		} );
+		const movements = await migrationPool.query<{
+			quantity_delta: string;
+			inventory_value_delta: string;
+		}>(
+			`SELECT quantity_delta::text, inventory_value_delta::text
+			 FROM inventory_movements WHERE transaction_id = $1
+			 ORDER BY inventory_movements.quantity_delta`,
+			[firstPosting.posting.transactionId],
+		);
+		expect( movements.rows ).toEqual( [
+			{ quantity_delta: "-200.000000", inventory_value_delta: "-2.000000" },
+			{ quantity_delta: "-100.000000", inventory_value_delta: "-2.000000" },
+			{ quantity_delta: "500.000000", inventory_value_delta: "4.000000" },
+		] );
+		await expect(
+			runAs( seed.staff, ( { transaction } ) =>
+				transaction.query( "UPDATE production_batches SET notes = 'changed' WHERE id = $1", [
+					created.batch.id,
+				] ),
+			),
+		).rejects.toMatchObject( { code: "55000" } );
+		await expect(
+			adminPool.query( "DELETE FROM production_batches WHERE id = $1", [created.batch.id] ),
+		).rejects.toMatchObject( { code: "55000" } );
+	} );
+
+	it( "rolls back insufficient and unknown-cost production atomically", async () => {
+		const knownInput = await createItem( seed.managerBoth, seed.shopOneId, "Production insufficient" );
+		const unknownInput = await createItem( seed.managerBoth, seed.shopOneId, "Production unknown" );
+		const output = await createItem( seed.managerBoth, seed.shopOneId, "Production rollback output" );
+		await postOpening( seed.staff, seed.shopOneId, knownInput.id, "5", "5" );
+		await runAs( seed.staff, ( { actor, transaction } ) =>
+			postInventory( transaction, actor, {
+				commandId: randomUUID(),
+				idempotencyKey: `unknown-opening:${randomUUID()}`,
+				shopId: seed.shopOneId,
+				sourceType: "opening",
+				sourceId: randomUUID(),
+				effectiveAt: new Date().toISOString(),
+				lines: [{ stockItemId: unknownInput.id, quantityDelta: "5", inventoryValueDelta: null }],
+			} ),
+		);
+
+		for ( const [inputId, quantity, expectedCode] of [
+			[knownInput.id, "6", "negative_inventory"],
+			[unknownInput.id, "1", "unknown_inventory_cost"],
+		] as const ) {
+			const draft = await runAs( seed.staff, ( { actor, transaction } ) =>
+				createProductionBatchDraft( transaction, actor, {
+					shopId: seed.shopOneId,
+					producedAt: new Date().toISOString(),
+					output: { stockItemId: output.id, quantity: "1", unitCode: "g" },
+					inputs: [{ stockItemId: inputId, quantity, unitCode: "g" }],
+				} ),
+			);
+			const commandId = randomUUID();
+
+			await expect(
+				runAs( seed.staff, ( { actor, transaction } ) =>
+					postProductionBatch( transaction, actor, {
+						shopId: seed.shopOneId,
+						productionBatchId: draft.batch.id,
+						commandId,
+						idempotencyKey: `production-rollback:${randomUUID()}`,
+					} ),
+				),
+			).rejects.toMatchObject( { code: expectedCode } );
+			const state = await migrationPool.query<{
+				state: string;
+				transaction_count: number;
+				idempotency_count: number;
+			}>(
+				`SELECT pb.state::text,
+					(SELECT count(*)::int FROM inventory_transactions WHERE command_id = $2) AS transaction_count,
+					(SELECT count(*)::int FROM idempotency_records WHERE command_id = $2) AS idempotency_count
+				 FROM production_batches pb WHERE pb.id = $1`,
+				[draft.batch.id, commandId],
+			);
+			expect( state.rows[0] ).toEqual( {
+				state: "draft",
+				transaction_count: 0,
+				idempotency_count: 0,
+			} );
+		}
+	} );
+
+	it( "isolates production drafts by shop and permits draft deletion", async () => {
+		const input = await createItem( seed.managerBoth, seed.shopOneId, "Production delete input" );
+		const output = await createItem( seed.managerBoth, seed.shopOneId, "Production delete output" );
+		const draft = await runAs( seed.staff, ( { actor, transaction } ) =>
+			createProductionBatchDraft( transaction, actor, {
+				shopId: seed.shopOneId,
+				producedAt: new Date().toISOString(),
+				output: { stockItemId: output.id, quantity: "1", unitCode: "g" },
+				inputs: [{ stockItemId: input.id, quantity: "1", unitCode: "g" }],
+			} ),
+		);
+		await runAs( seed.staff, ( { actor, transaction } ) =>
+			updateProductionBatchDraft( transaction, actor, {
+				shopId: seed.shopOneId,
+				productionBatchId: draft.batch.id,
+				producedAt: new Date().toISOString(),
+				output: { stockItemId: input.id, quantity: "1", unitCode: "g" },
+				inputs: [{ stockItemId: output.id, quantity: "1", unitCode: "g" }],
+			} ),
+		);
+		const updated = await runAs( seed.staff, ( { actor, transaction } ) =>
+			getProductionBatch( transaction, actor, seed.shopOneId, draft.batch.id ),
+		);
+		expect( updated.batch.output_stock_item_id ).toBe( input.id );
+		const list = await runAs( seed.staff, ( { actor, transaction } ) =>
+			listProductionBatches( transaction, actor, seed.shopOneId ),
+		);
+		expect( list.rows.some( ( batch ) => batch.id === draft.batch.id ) ).toBe( true );
+		const isolated = await runAs( seed.managerSource, ( { transaction } ) =>
+			transaction.query( "SELECT id FROM production_batches WHERE shop_id = $1", [seed.shopTwoId] ),
+		);
+		expect( isolated.rowCount ).toBe( 0 );
+		await runAs( seed.staff, ( { actor, transaction } ) =>
+			deleteProductionBatchDraft( transaction, actor, seed.shopOneId, draft.batch.id ),
+		);
+		const deleted = await migrationPool.query(
+			"SELECT id FROM production_batches WHERE id = $1",
+			[draft.batch.id],
+		);
+		expect( deleted.rowCount ).toBe( 0 );
+	} );
+
+	it( "rejects archived and cross-shop production items", async () => {
+		const output = await createItem( seed.managerBoth, seed.shopOneId, "Production valid output" );
+		const archived = await createItem( seed.managerBoth, seed.shopOneId, "Production archived" );
+		const otherShop = await createItem( seed.managerBoth, seed.shopTwoId, "Production other shop" );
+		await runAs( seed.managerBoth, ( { actor, transaction } ) =>
+			archiveStockItem( transaction, actor, seed.shopOneId, archived.id ),
+		);
+
+		for ( const stockItemId of [archived.id, otherShop.id] ) {
+			await expect(
+				runAs( seed.staff, ( { actor, transaction } ) =>
+					createProductionBatchDraft( transaction, actor, {
+						shopId: seed.shopOneId,
+						producedAt: new Date().toISOString(),
+						output: { stockItemId: output.id, quantity: "1", unitCode: "g" },
+						inputs: [{ stockItemId, quantity: "1", unitCode: "g" }],
+					} ),
+				),
+			).rejects.toBeInstanceOf( ProductionBatchDraftError );
+		}
 	} );
 
 	it( "derives active out, low, and ok status with RLS isolation", async () => {

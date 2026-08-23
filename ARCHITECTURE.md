@@ -25,7 +25,7 @@ Features live under `src/modules/<feature>/` with four layers:
 - `infrastructure`: repository and provider adapters owned by the feature; and
 - `ui`: feature components and form/view models.
 
-The initial feature set is identity, shops, catalog, inventory, and costing. Shared platform boundaries cover authentication, database runtimes, environment parsing, request results and IDs, and localization.
+The feature set is identity, shops, catalog, inventory, receiving, stocktakes, production, and costing. Shared platform boundaries cover authentication, database runtimes, environment parsing, request results and IDs, and localization.
 
 Dependencies point inward. Domain code has no Next.js, database-driver, or provider imports. Application code depends on domain code and declared ports. Infrastructure satisfies those ports. Routes and Server Actions translate framework input/output and remain thin.
 
@@ -72,8 +72,8 @@ Inventory movements are insert-only facts grouped by an inventory transaction. E
 
 Balances are a rebuildable projection containing quantity, inventory value, weighted-average cost, and a concurrency version. Posting commands:
 
-1. acquire locks for affected shop/item keys in stable order;
-2. claim a caller-generated idempotency key;
+1. claim a caller-generated idempotency key;
+2. acquire locks for affected shop/item keys in stable order;
 3. validate permissions, units, and non-negative results;
 4. insert the transaction and immutable movements;
 5. update balance projections and versions;
@@ -96,6 +96,14 @@ A stocktake draft captures expected quantities and balance versions. A full draf
 
 Stock status is derived for active catalog items by an invoker-security view from the current quantity and shop-item threshold as `negative`, `out`, `low`, or `ok`. Archived items leave the operational status query. The negative branch is retained for the future POS design even though current Foundation posting cannot create it. Foundation does not persist status notifications.
 
+## Production batches
+
+A production batch is an application-owned document with one existing output item and one or more distinct existing input items in the same authoritative shop. Entered quantities and units remain visible beside exact canonical base quantities. Drafts may be created, corrected, listed, retrieved, or deleted by owners and assigned managers or staff.
+
+Posting locks the draft, then enters the inventory service through a material-transfer-only command. The service claims the caller-rendered idempotency contract, locks every input and output item in stable order, derives each outbound value from its locked weighted balance, and assigns the combined material value to the actual output yield. Existing output stock is blended by the normal weighted projection. Insufficient quantity or unknown input cost rolls the entire actor transaction back before any command, ledger, balance, batch-state, or audit effect survives.
+
+The batch links one `production_batch` inventory transaction after posting. Database state checks, composite shop/item references, forced RLS, narrow runtime grants, and mutation guards make the posted header and input lines immutable even to the administrator role. Corrections use the existing compensating stocktake workflow. Recipes, byproducts, split allocation, labour, overhead, expiry lots, and reversals remain outside this module.
+
 ## Scratch costing
 
 The calculator is a pure, read-only application service. A direct line converts the used quantity to the stock item's canonical unit and multiplies by current weighted unit cost. A transient-yield line calculates source cost and allocates it by `output used / output yield` within a compatible output dimension. The output dimension may differ from the source, while output quantity and output-used units must remain compatible with each other.
@@ -110,6 +118,8 @@ Durable interface text lives in the en-MY message catalog. Money and quantity fo
 
 Configured routes use shared provider-backed view models and thin Server Actions. The URL shop ID resolves only across the principal's admitted organizations and is rechecked by the actor transaction and RLS. The shell receives only RLS-visible shops and exposes a switcher for multiple shops. Posting forms render stable caller command and idempotency identifiers so a network retry reuses the command.
 
+Production uses dedicated list, new, and detail routes under `/shops/[shopId]/production` plus one dedicated Server Action with structured field errors. Draft creation and deletion redirect only after the scoped transaction commits; updates and posts revalidate the overview, production, catalog, movement, and detail paths. The five-item mobile navigation remains unchanged, while the overview exposes production as a daily-work action. `/foundation-preview/production` exercises dynamic lines, yield, units, estimates, error and review states without importing a session or persistence action.
+
 Localization defaults to `en-MY`, MYR, and `Asia/Kuala_Lumpur`. Structured action responses use either `{ ok: true, data }` or `{ ok: false, code, messageKey, fieldErrors?, requestId }`. Logs are structured, correlated by request ID, and redact sensitive data.
 
 ## Runtime and deployment
@@ -120,8 +130,8 @@ No deployment configuration contains credentials. `.env.local` is ignored. Separ
 
 ## Verification strategy
 
-- Unit tests cover decimal parsing, conversions, weighted averages, receipt normalization, clone rules, stocktake variance, and direct/yield costing.
-- PostgreSQL integration tests run under the actual runtime role and cover RLS, invitations, idempotency, concurrency, immutability, replay, atomicity, cloning, and stale stocktakes.
-- Playwright covers the explicit acceptance harness at 390×844, 820×1180, and 1440×900, including overflow, navigation adaptation, target sizes, visible focus, theme persistence, dialog focus, calculator interactions, and locale punctuation.
+- Unit tests cover decimal parsing, conversions, weighted averages, receipt and production normalization, material-value transfer, clone rules, stocktake variance, and direct/yield costing.
+- PostgreSQL integration tests run under the actual runtime role and cover RLS, invitations, idempotency, concurrency, immutability, replay, atomicity, production transfer and rollback, cloning, and stale stocktakes.
+- Playwright covers the explicit acceptance harness at 390×844, 820×1180, and 1440×900, including overflow, navigation adaptation, target sizes, visible focus, theme persistence, dialog focus, calculator and production interactions, and locale punctuation.
 - Next.js and OpenNext builds guard platform compatibility and prevent accidental `pg` inclusion in the Worker bundle.
 - Live provider checks remain credential-dependent and separate from local acceptance.
